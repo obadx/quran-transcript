@@ -186,6 +186,12 @@ if __name__ == "__main__":
     uthmani_text = "أَنْعَمْتَ"
     predicted_text = "ءَنننعَمت"
 
+    # نكق الميم الساكنة ميما مخفاة
+    uthmani_text = "وَهُمْ فِيهَا"
+    predicted_text = "وَهُ۾۾فِۦۦهَاا"
+    predicted_text = "وَهُںںںفِۦۦهَاا"
+    predicted_text = "وَهُمممفِۦۦهَاا"
+
     #
     # # مط النون المظهرة
     # uthmani_text = "أَنْعَمْتَ"
