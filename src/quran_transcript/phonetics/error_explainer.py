@@ -205,6 +205,23 @@ ERR_PATERNS = [
         speech_error_type="replace",
     ),
     # -----------------------------------------------------------------
+    # خلط الميم المظهرة بالميم المخفاة
+    ReciterErrPatern(
+        f"R:<r,t0:[{ph.meem_mokhfah}{ph.noon_mokhfah}]>",
+        {"t0": TajweedRuleType.IZHAR_MEEM},
+        error_type="tajweed",
+        speech_error_type="replace",
+        replaced_tajweed_rules=(TajweedRuleType.IKHFAA_MEEM,),
+    ),
+    ReciterErrPatern(
+        f"R:<e,t0:{ph.meem}>",
+        {"t0": TajweedRuleType.IZHAR_MEEM},
+        error_type="tajweed",
+        speech_error_type="replace",
+        replaced_tajweed_rules=(TajweedRuleType.MOSHADAD_MEEM,),
+        check_group={"t0": lambda ref_g, pred_g: len(pred_g) > 1},
+    ),
+    # -----------------------------------------------------------------
     # TODO: be specif about the inserted phonemes before
     ReciterErrPatern(
         f"R:<i:.><e,t0:[^{ph.meem}{ph.noon}]>",
@@ -359,7 +376,7 @@ def explain_error(
     ref_group_metas = [[t[1] for t in s] for s in ref_ph_groups_tajweed_rules]
     covered_alignments: set[PhonemesGroupsAligment] = set()
     for err_pat in ERR_PATERNS:
-        matches = err_pat.find_all_matches(
+        matches = err_pat.find_all(
             ref_ph_groups,
             pred_ph_groups,
             alignments,
