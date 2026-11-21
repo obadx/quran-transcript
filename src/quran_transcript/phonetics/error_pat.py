@@ -355,9 +355,8 @@ class ReciterErrPatern:
         lists are unchanged.
 
         ``check_group`` maps a named tag to an extra condition evaluated on
-        that tag's matched span. The callable receives the joined reference
-        phoneme groups (empty for a pure insert span) and the joined predicted
-        phoneme groups (empty for a pure delete span) and returns ``False`` to
+        that tag's matched span. The callable receives (ref_phoneme_group, pre_phoneme_group)
+         returns ``False`` to
         reject the match, exactly like a strict rule failure. Keys must name a
         tag in ``pat``; they do not need to appear in ``rules``.
 
@@ -408,8 +407,7 @@ class ReciterErrPatern:
         for check_tag in self.check_group:
             if check_tag not in named_tags:
                 raise ReciterErrPatParsingError(
-                    f"`check_group` keys must name tags in `pat`; got "
-                    f"`{check_tag}`"
+                    f"`check_group` keys must name tags in `pat`; got `{check_tag}`"
                 )
         self.re_pat = re.compile("".join(m_tag.pat for m_tag in self.mapped_tags))
 

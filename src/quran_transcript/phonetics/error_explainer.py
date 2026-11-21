@@ -165,6 +165,16 @@ ERR_PATERNS = [
         speech_error_type="replace",
         replaced_tajweed_rules=(TajweedRuleType.IKHFAA_NOON,),
     ),
+    # ************************
+    # نطق النون المظهرة نونا مدغمة
+    ReciterErrPatern(
+        f"R:<e,t0:{ph.noon}>",
+        {"t0": TajweedRuleType.IZHAR_NOON},
+        error_type="tajweed",
+        speech_error_type="replace",
+        replaced_tajweed_rules=(TajweedRuleType.MOSHADAD_NOON,),
+        check_group={"t0": lambda ref_g, pred_g: len(pred_g) > 1},
+    ),
     # -----------------------------------------------------------------
     # الخلط بين الميم المخفاة والميم المدغمة
     ReciterErrPatern(

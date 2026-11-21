@@ -62,8 +62,11 @@ if __name__ == "__main__":
     # uth_text = "أَنْعَمْتَ"
     # uth_text = "ٱللَّهُ"
 
-    uth_text = "لَّٰكِنَّا۠ هُوَ"
-    uth_text = "أَحَدٌ ٱللَّهُ"
+    # uth_text = "لَّٰكِنَّا۠ هُوَ"
+    # uth_text = "أَحَدٌ ٱللَّهُ"
+
+    uth_text = "إِنَّ ٱللَّهَ بِكُلِّ شَىْءٍ عَلِيمٌۢ بَرَآءَةٌۭ مِّنَ ٱللَّهِ وَرَسُولِهِۦٓ"
+    # uth_text = "مَن يَعْمَلْ"
 
     # uth_text = "ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ طسٓمٓ"
 
@@ -88,6 +91,13 @@ if __name__ == "__main__":
         ph_start, ph_end = ph_out.mappings[idx].pos
         pprint.pp(ph_out.mappings.ph_to_taj_rule_metas[ph_start:ph_end])
 
+        print("-" * 40)
+
+    print("*" * 40)
+    print("Phonetic Mapping")
+    for idx, ph in enumerate(ph_out.phonemes):
+        print(f"Phoneme: `{ph}`")
+        pprint.pp(ph_out.mappings.ph_to_taj_rule_metas[idx])
         print("-" * 40)
 
     # print(profiler.output_text(unicode=True, color=True, show_all=True))

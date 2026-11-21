@@ -181,6 +181,11 @@ if __name__ == "__main__":
     # uthmani_text = "أَنْعَمْتَ"
     # predicted_text = "ءَںںنعَمت"
     # predicted_text = "ءَںںعَمت"
+
+    # نطق  إظهار النون نونا مشددة
+    uthmani_text = "أَنْعَمْتَ"
+    predicted_text = "ءَنننعَمت"
+
     #
     # # مط النون المظهرة
     # uthmani_text = "أَنْعَمْتَ"
@@ -213,10 +218,10 @@ if __name__ == "__main__":
     # uthmani_text = "وَعَدَّدَهُۥ"
     # predicted_text = "وَعَددددَدَه"
 
-    # الألفات السبعة
-    uthmani_text = "لَّٰكِنَّا۠ هُوَ"
-    predicted_text = "لَااكِننننَااهُۥۥ"
-    #
+    # # الألفات السبعة
+    # uthmani_text = "لَّٰكِنَّا۠ هُوَ"
+    # predicted_text = "لَااكِننننَااهُۥۥ"
+
     # # كسر التنوين
     # uthmani_text = "أَحَدٌ ٱللَّهُ"
     # predicted_text = "ءَحَدُنُللَااااه"
@@ -225,7 +230,19 @@ if __name__ == "__main__":
     # uthmani_text = "وَقَالَا ٱلْحَمْدُ"
     # predicted_text = "وَقَاالَااءَلحَمدڇ"
 
-    ref_ph_out = quran_phonetizer(uthmani_text, moshaf)
+    # uthmani_text = "لَّـٰكِنَّا۠ هُوَ ٱللَّهُ رَبِّى وَلَآ أُشْرِكُ بِرَبِّىٓ أَحَدًۭا"
+    # predicted_text = "لَااكِننننَااهُوَللَااهُرَببِۦۦوَلَااااءُشرِكُبِرَببِۦۦءَحَدَاا"
+
+    # uthmani_text = "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ"
+    # predicted_text = "ءَلحَمدُلُللَااهُرَببَلعَاالَمِۦۦن"
+
+    # uthmani_text = "الٓمٓ"
+    # predicted_text = "ءَلِفلَااممِۦۦۦۦم"
+
+    # uthmani_text = "إِنَّ ٱللَّهَ بِكُلِّ شَىْءٍ عَلِيمٌۢ بَرَآءَةٌۭ مِّنَ ٱللَّهِ وَرَسُولِهِۦٓ"
+    # predicted_text = "ءِننننَللَااهَبِكُللِشَيءِنعَلِۦۦمُمممبَرَااءَتُممممِنَللَااهِوَرَسُۥۥلِه"
+
+    ref_ph_out = quran_phonetizer(uthmani_text, moshaf, remove_spaces=True)
     errors = explain_error(
         uthmani_text=uthmani_text,
         ref_ph_text=ref_ph_out.phonemes,
