@@ -201,17 +201,15 @@ class TajweedRulePartContainer:
         self, old_ph_pos_start, new_ph_pos_start: int
     ) -> list[TajweedRuleType]:
         L = []
-        if old_ph_pos_start not in self.old_map:
-            return L
-        for part in self.old_map[old_ph_pos_start]:
-            if part.part_type == "PIVOT_START":
-                L.append(part.taj_type)
+        if old_ph_pos_start in self.old_map:
+            for part in self.old_map[old_ph_pos_start]:
+                if part.part_type == "PIVOT_START":
+                    L.append(part.taj_type)
 
-        if new_ph_pos_start not in self.new_map:
-            return L
-        for part in self.new_map[new_ph_pos_start]:
-            if part.part_type == "PIVOT_START":
-                L.append(part.taj_type)
+        if new_ph_pos_start in self.new_map:
+            for part in self.new_map[new_ph_pos_start]:
+                if part.part_type == "PIVOT_START":
+                    L.append(part.taj_type)
 
         return L
 

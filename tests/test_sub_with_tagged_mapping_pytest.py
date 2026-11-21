@@ -1485,6 +1485,52 @@ class TestSubWithTaggedMappingTajweed:
             },
         )
 
+    def test_insert_taj_cond_sees_rule_moved_to_new_map(self):
+        in_text = "aZb"
+        mappings = init_mappings(in_text)
+
+        # Existing LAZIM_MADD on b: pivot=(2, 3)
+        mid_text, mappings = QuranREWithMapping(
+            r"M:<T:b>",
+            r"<T:b>",
+            TajweedRuleType.LAZIM_MADD,
+        ).sub(in_text, mappings)
+
+        # Delete the literal Z and keep b. The existing LAZIM_MADD pivot
+        # moves from old position 2 to new position 1, so at the T tag:
+        #   old_map[2] is empty
+        #   new_map[1] contains the LAZIM_MADD pivot
+        # The condition must look in new_map and skip NORMAL_MADD.
+        out_text, out_mappings = QuranREWithMapping(
+            r"M:Z<T:b>",
+            r"<T:b>",
+            TajweedRuleType.NORMAL_MADD,
+            insert_taj_cond=lambda rules, _: (
+                TajweedRuleType.LAZIM_MADD not in rules
+            ),
+        ).sub(mid_text, mappings)
+
+        _check_mapping_continuty(out_mappings)
+        assert out_text == "ab"
+        _assert_mappings(
+            out_mappings,
+            [(0, 1), (1, 1), (1, 2)],
+            deleted_idx={1},
+        )
+        _assert_tajweed_rules(
+            out_mappings,
+            {
+                1: [
+                    TajweedRuleMetadata(
+                        pivot=(1, 2),
+                        deps=[],
+                        tag="",
+                        rule_type=TajweedRuleType.LAZIM_MADD,
+                    )
+                ],
+            },
+        )
+
 
 # ----------------------------------------------------------------------
 # QuranREWithMapping.insert_tajweed
