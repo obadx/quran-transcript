@@ -51,6 +51,7 @@ def run_case(
         in_text,
         mappings,
     )
+    print("Done First Operation ->>>>>>>>>>>>>>>>>>>>>")
     check_mapping_continuty(mappings)
     print(f"in  pat: `{pat}`")
     print(f"in  rep: `{rep}`")
@@ -63,6 +64,7 @@ def run_case(
             None,
             after_first_taj_rule_for_pat,
         ).insert_tajweed(mid_text, mappings)
+        print("Done First Operation ->>>>>>>>>>>>>>>>>>>>>")
 
     if mid_pat is not None:
         out_text, out_mappings = QuranREWithMapping(
@@ -588,11 +590,20 @@ if __name__ == "__main__":
     #     r"<T:ab>",
     # )
 
-    # buggy case
+    # run_case(
+    #     "n ab",
+    #     r"M:<x:a><y:b>",
+    #     r"<x:AAAA ><y:sBBBB>",
+    #     r"M:<T:A>\s?<y:sB>",
+    #     r"<y:sB>",
+    # )
+
+    # bugy case
     run_case(
-        "n ab",
-        r"M:<x:a><y:b>",
-        r"<x:AAAA ><y:sBBBB>",
-        r"M:<T:A>\s?<y:sB>",
-        r"<y:sB>",
+        "a b m",
+        r"M:<T:m>",
+        r"<T:m>",
+        mid_pat=r"M:<T:([am])>",
+        mid_rep=r"<T:\1\1\1>",
+        first_taj_rule=TajweedRuleType.NORMAL_MADD,
     )

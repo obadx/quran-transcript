@@ -1446,6 +1446,45 @@ class TestSubWithTaggedMappingTajweed:
             },
         )
 
+    def test_existing_rule_at_one_to_many_start_is_shifted(self):
+        in_text = "a b m"
+        mappings = init_mappings(in_text)
+
+        # Insert NORMAL_MADD on m: pivot=(4, 5)
+        mid_text, mappings = QuranREWithMapping(
+            r"M:<T:m>",
+            r"<T:m>",
+            TajweedRuleType.NORMAL_MADD,
+        ).sub(in_text, mappings)
+
+        # Expand a and m in the same sub() pass. a -> aaa shifts m from
+        # 4 to 6, so the existing rule pivot must follow it.
+        out_text, out_mappings = QuranREWithMapping(
+            r"M:<T:([am])>",
+            r"<T:\1\1\1>",
+            None,
+        ).sub(mid_text, mappings)
+
+        _check_mapping_continuty(out_mappings)
+        assert out_text == "aaa b mmm"
+        _assert_mappings(
+            out_mappings,
+            [(0, 3), (3, 4), (4, 5), (5, 6), (6, 9)],
+        )
+        _assert_tajweed_rules(
+            out_mappings,
+            {
+                6: [
+                    TajweedRuleMetadata(
+                        pivot=(6, 9),
+                        deps=[],
+                        tag="",
+                        rule_type=TajweedRuleType.NORMAL_MADD,
+                    )
+                ],
+            },
+        )
+
 
 # ----------------------------------------------------------------------
 # QuranREWithMapping.insert_tajweed

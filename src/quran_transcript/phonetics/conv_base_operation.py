@@ -225,8 +225,11 @@ class TajweedRulePartContainer:
         if shift_val == 0 or not self.old_map:
             return
 
+        # For large shifting operations old_start: old_end ~1000 we only have
+        # two log(num_parts) operation; num_parts are about ~512 for worst case
+        # So this is near constat. This was a replacemtn for linear look up in the
+        # old map
         keys = self._old_keys
-        # avoid recomputing self._old_keys at finalize
         i = bisect_left(keys, old_start)
         j = bisect_left(keys, old_end)
         if i == j:
@@ -251,8 +254,10 @@ class TajweedRulePartContainer:
         if old_end - 1 == new_idx or not self.old_map:
             return
 
+        # For large shifting operations old_start: old_end ~1000 we only have
+        # two log(num_parts) operation; num_parts are about ~512 for worst case
+        # So this is near constat. This was a replacemtn for linear look up in the
         keys = self._old_keys
-        # avoid recomputing self._old_keys at finalize
         i = bisect_left(keys, old_start)
         j = bisect_left(keys, old_end)
         if i == j:
@@ -530,6 +535,16 @@ class PhonetizerMappings:
         self, curr_ph_pos_start: int, new_ph_pos_start: int, N: int
     ) -> None:
         """Update one to many relation ship"""
+
+        # Shifting Tajweed Rules at curr_ph_pos_start for the tajweed rule parts
+        # As the last shift (if we have shift occured before) end at the index before it
+        # (curr_ph_pos_start - 1)
+        self._taj_parts.shift(
+            curr_ph_pos_start,
+            curr_ph_pos_start + 1,
+            new_ph_pos_start - curr_ph_pos_start,
+        )
+
         # update uth_to_ph
         uth_idx = self.find_uth_idx(curr_ph_pos_start)
         if uth_idx == self._uth_start:
