@@ -255,6 +255,19 @@ if __name__ == "__main__":
     # مط غنة النون السكانة سكونا عارضا
     uthmani_text = "ٱلْعَٰلَمِينَ"
     predicted_text = "ءَلعَاالَمِۦۦۦۦننن"
+    # uthmani_text = "ٱلْمُسْتَقِيمَ"
+    # predicted_text = "ءَلمُستَقِۦۦۦۦممم"
+
+    # مد الحرف الأول من الملقتيين الساكنيني ولأول حرف مد
+    uthmani_text = "وَقَالَا ٱلْحَمْدُ"
+    predicted_text = "وَقَاالَااءَلحَمدڇ"
+
+    uthmani_text = "وَٱلْحَمْدُ"
+    predicted_text = "وَءَلحَمدڇ"
+
+    # إبدال الهمزة المبدلة حرف مد من جنس ما قبلها
+    uthmani_text = "ٱئْتُونِى"
+    predicted_text = "ءِءتُۥۥنِۦۦ"
 
     ref_ph_out = quran_phonetizer(uthmani_text, moshaf, remove_spaces=True)
     errors = explain_error(

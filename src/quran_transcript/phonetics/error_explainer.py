@@ -323,6 +323,7 @@ ERR_PATERNS = [
         replaced_tajweed_rules=(TajweedRuleType.IZHAR,),
     ),
     # -----------------------------------------------------------------
+    # -----------------------------------------------------------------
     # الألفات السبعة
     ReciterErrPatern(
         f"R:<i:{ph.alif}><e,t0:.>",
@@ -335,6 +336,7 @@ ERR_PATERNS = [
         speech_error_type="replace",
         replaced_tajweed_rules=(TajweedRuleType.SKOON_MOSTATEEL_END_ADD,),
     ),
+    # -----------------------------------------------------------------
     # -----------------------------------------------------------------
     # حذف الحرف الأول من الملقتثيان الساكنان
     ReciterErrPatern(
@@ -349,6 +351,7 @@ ERR_PATERNS = [
         replaced_tajweed_rules=(TajweedRuleType.NORMAL_MADD,),
     ),
     # -----------------------------------------------------------------
+    # -----------------------------------------------------------------
     #  إضافة همزة الوصل وسطا
     ReciterErrPatern(
         f"R:<i:{ph.hamza}><e,t0:.>",
@@ -360,6 +363,24 @@ ERR_PATERNS = [
         error_type="tajweed",
         speech_error_type="replace",
         inserted_tajweed_rules=(TajweedRuleType.HAMZAT_WASL_INSERT,),
+    ),
+    # -----------------------------------------------------------------
+    # -----------------------------------------------------------------
+    #  إجتماع همزتان والثانية منهما ساكنة
+    ReciterErrPatern(
+        f"R:<e:^{ph.hamza}><r,t1:{ph.hamza}>",
+        check_group={
+            "t1": lambda ref_g, pred_g, rule_types: any(
+                t in rule_types
+                for t in (
+                    TajweedRuleType.ILTIQAA_HAMZATAN_SECOND_MADD_WAW,
+                    TajweedRuleType.ILTIQAA_HAMZATAN_SECOND_MADD_YAA,
+                )
+            )
+        },
+        error_type="tajweed",
+        speech_error_type="replace",
+        inserted_tajweed_rules=(),
     ),
 ]
 
