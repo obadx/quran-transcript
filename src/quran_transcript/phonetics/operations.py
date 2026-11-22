@@ -1058,7 +1058,10 @@ class Madd(ConversionOperation):
         self.leen_regs = {
             length: QuranREWithMapping(
                 f"M:<D0:({uth.fatha})><T:([{uth.yaa}{uth.waw}])><D1:({uth.ras_haaa}?[^{uth.shadda}]{uth.ras_haaa}?$)>",
-                f"<D0:\\1><T:{(length - 1) * '\\2'}><D1:\\3>",
+                # NOTE: kept as concatenation (not an f-string) because a
+                # backslash inside an f-string expression needs Python >= 3.12
+                # while this package supports 3.10+.
+                "<D0:\\1><T:" + (length - 1) * "\\2" + "><D1:\\3>",
                 TajweedRuleType.LEEN_MADD,
             )
             for length in get_moshaf_literal_values("madd_alleen_len")
