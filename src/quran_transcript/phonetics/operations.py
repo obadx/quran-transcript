@@ -651,12 +651,6 @@ class PrepareGhonnaIdghamIqlab(ConversionOperation):
                 None,
             ),
             # ----------------------------------------------------
-            # النون  والتنوين المظهرة
-            QuranREWithMapping(
-                f"M:<T:{uth.noon}{uth.ras_haaa}>{uth.space}?<D0:.>",
-                None,
-                TajweedRuleType.IZHAR_NOON,
-            ),
             # التنوين التنوين المدغمة
             QuranREWithMapping(
                 f"M:<D0:{uth.noon}>{uth.space}<T:[{uth.yaa}{uth.noon}{uth.meem}{uth.waw}]>",
@@ -727,6 +721,19 @@ class PrepareGhonnaIdghamIqlab(ConversionOperation):
             #     # IdghamKamel(),
             #     None,
             # ),
+            # ----------------------------------------------------
+            # النون  والتنوين المظهرة
+            # excluding كسر  التنوين
+            QuranREWithMapping(
+                f"M:<T:{uth.noon}{uth.ras_haaa}><D0:[^{uth.space}]>",
+                None,
+                TajweedRuleType.IZHAR_NOON,
+            ),
+            QuranREWithMapping(
+                f"M:<T:{uth.noon}{uth.ras_haaa}>{uth.space}<D0:.[^{uth.ras_haaa}{uth.shadda}]>",
+                None,
+                TajweedRuleType.IZHAR_NOON,
+            ),
         ]
     )
 
