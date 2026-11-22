@@ -125,6 +125,7 @@ def get_tasshkeel_error(
 
 ERR_PATERNS = [
     # -----------------------------------------------------------------
+    # -----------------------------------------------------------------
     # --- أحكام النون الساكنة والتننوين ----------
     # 1. القلب نونا مظهرة
     # نطق النون المدغمة نونا مظهرة
@@ -206,6 +207,7 @@ ERR_PATERNS = [
         replaced_tajweed_rules=(TajweedRuleType.MOSHADAD_NOON,),
     ),
     # -----------------------------------------------------------------
+    # -----------------------------------------------------------------
     # الخلط بين الميم المخفاة والميم المدغمة
     ReciterErrPatern(
         f"R:<r,t0:{ph.meem}>",
@@ -251,6 +253,7 @@ ERR_PATERNS = [
         speech_error_type="replace",
     ),
     # -----------------------------------------------------------------
+    # -----------------------------------------------------------------
     # خلط الميم المظهرة بالميم المخفاة
     ReciterErrPatern(
         f"R:<r,t0:[{ph.meem_mokhfah}{ph.noon_mokhfah}]>",
@@ -280,6 +283,33 @@ ERR_PATERNS = [
         replaced_tajweed_rules=(TajweedRuleType.MOSHADAD_MEEM,),
     ),
     # -----------------------------------------------------------------
+    # -----------------------------------------------------------------
+    # مكن النون في الوقف العارض
+    ReciterErrPatern(
+        f"R:<e,t0:{ph.noon}$>",
+        check_group={
+            "t0": lambda ref_g, pred_g, rule_types: (
+                len(pred_g) > 1 and pred_g[-1] not in phg.harakat
+            )
+        },
+        error_type="tajweed",
+        speech_error_type="insert",
+        inserted_tajweed_rules=(TajweedRuleType.MOSHADAD_NOON,),
+    ),
+    # مط الميم  في الوقف العارض
+    ReciterErrPatern(
+        f"R:<e,t0:{ph.meem}$>",
+        check_group={
+            "t0": lambda ref_g, pred_g, rule_types: (
+                len(pred_g) > 1 and pred_g[-1] not in phg.harakat
+            )
+        },
+        error_type="tajweed",
+        speech_error_type="insert",
+        inserted_tajweed_rules=(TajweedRuleType.MOSHADAD_MEEM,),
+    ),
+    # -----------------------------------------------------------------
+    # -----------------------------------------------------------------
     # TODO: be specif about the inserted phonemes before
     ReciterErrPatern(
         f"R:<i:.><e,t0:[^{ph.meem}{ph.noon}]>",
@@ -308,7 +338,7 @@ ERR_PATERNS = [
     # -----------------------------------------------------------------
     # حذف الحرف الأول من الملقتثيان الساكنان
     ReciterErrPatern(
-        f"R:<i:{ph.alif}><i:{ph.hamza}?><e,t0:.>",
+        f"R:<i:[{ph.alif}{ph.waw_madd}{ph.yaa_madd}]><i:{ph.hamza}?><e,t0:.>",
         check_group={
             "t0": lambda ref_g, pred_g, rule_types: (
                 TajweedRuleType.DELETE_FIRST_ILTIQAA_SAKENAYN in rule_types
@@ -321,7 +351,7 @@ ERR_PATERNS = [
     # -----------------------------------------------------------------
     #  إضافة همزة الوصل وسطا
     ReciterErrPatern(
-        f"R:<i:{ph.alif}?><i:{ph.hamza}><e,t0:..>",
+        f"R:<i:{ph.hamza}><e,t0:.>",
         check_group={
             "t0": lambda ref_g, pred_g, rule_types: (
                 TajweedRuleType.HAMZAT_WASL_DELETE in rule_types
@@ -329,7 +359,7 @@ ERR_PATERNS = [
         },
         error_type="tajweed",
         speech_error_type="replace",
-        replaced_tajweed_rules=(),
+        inserted_tajweed_rules=(TajweedRuleType.HAMZAT_WASL_INSERT,),
     ),
 ]
 
@@ -629,7 +659,7 @@ def explain_error(
             elif ref_ph_groups[align.ref_idx][-1] in phg.residuals:
                 ...
 
-            else:
+            elif not skip_align:
                 # This may be mismatch in pred ref phonemes count but needs recheck
                 errors.append(
                     ReciterError(

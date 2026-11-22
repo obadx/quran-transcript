@@ -52,6 +52,7 @@ class TajweedRuleType(IntEnum):
     QALQALAH = auto()
 
     HAMZAT_WASL_DELETE = auto()
+    HAMZAT_WASL_INSERT = auto()
     KASR_NOUNS_HAMZAT_WASL = auto()
     KASR_VERB_HAMZAT_WASL = auto()
     DAM_VERB_HAMZAT_WASL = auto()
@@ -638,6 +639,19 @@ class HamzatWaslDeleteRule(DescriptiveTajweedRule):
 
 
 @dataclass
+class HamzatWaslInsertRule(DescriptiveTajweedRule):
+    name: MultiLangText = MultiLangText(
+        ar="إثبات همزة الوصل",
+        en="Ithbat Hamazt Alwasl",
+    )
+    description: MultiLangText = MultiLangText(
+        ar="",
+        en="",
+    )
+    rule_type: TajweedRuleType = TajweedRuleType.HAMZAT_WASL_INSERT
+
+
+@dataclass
 class KasrNounsHamzatWaslRule(DescriptiveTajweedRule):
     name: MultiLangText = MultiLangText(
         ar="كسر همزة الوصل في الأسماء",
@@ -749,6 +763,7 @@ TAJ_TYPE_TO_RULE = {
     TajweedRuleType.TASHEEL: TasheelRule(),
     TajweedRuleType.QALQALAH: QalqalahRule(),
     TajweedRuleType.HAMZAT_WASL_DELETE: HamzatWaslDeleteRule(),
+    TajweedRuleType.HAMZAT_WASL_INSERT: HamzatWaslInsertRule(),
     TajweedRuleType.KASR_NOUNS_HAMZAT_WASL: KasrNounsHamzatWaslRule(),
     TajweedRuleType.KASR_VERB_HAMZAT_WASL: KasrVerbHamzatWaslRule(),
     TajweedRuleType.DAM_VERB_HAMZAT_WASL: DamVerbHamzatWaslRule(),
