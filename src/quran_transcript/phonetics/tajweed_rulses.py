@@ -571,7 +571,7 @@ class IzharRule(DescriptiveTajweedRule):
 
 
 @dataclass
-class KasrTanweenIltiqaaSakenaynRule(TajweedRule):
+class KasrTanweenIltiqaaSakenaynRule(DescriptiveTajweedRule):
     name: MultiLangText = MultiLangText(
         ar="كسر التنوين لالتقاء الساكنين",
         en="Kasr Tanween for Iltiqaa Sakenayn",
@@ -581,7 +581,6 @@ class KasrTanweenIltiqaaSakenaynRule(TajweedRule):
         en="",
     )
     rule_type: TajweedRuleType = TajweedRuleType.KASR_TANWEEN_ILTIQAA_SAKENAYN
-    correctness: CorrectnessType = "match"
 
 
 @dataclass

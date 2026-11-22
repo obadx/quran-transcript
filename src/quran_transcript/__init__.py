@@ -25,6 +25,15 @@ from .utils import (
     search,
 )
 
+default_moshaf = MoshafAttributes(
+    rewaya="hafs",
+    madd_monfasel_len=4,
+    madd_mottasel_len=4,
+    madd_mottasel_waqf=4,
+    madd_aared_len=4,
+)
+
+
 __all__ = [
     "Aya",
     "AyaFormat",
@@ -54,4 +63,5 @@ __all__ = [
     "explain_error",
     "ReciterError",
     "PhonetizerMappings",
+    "default_moshaf",
 ]
