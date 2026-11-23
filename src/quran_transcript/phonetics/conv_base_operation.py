@@ -1,3 +1,4 @@
+import pprint
 import re
 from bisect import bisect_left
 from collections.abc import Callable, Iterator
@@ -444,13 +445,7 @@ class PhonetizerMappings:
             if mid == uth_start:
                 start, end = prev_start, prev_end
             else:
-                mapping = uth_to_ph[mid]
-                block = mapping._block
-                if block is None:
-                    start, end = mapping.start, mapping.end
-                else:
-                    delta = block.delta
-                    start, end = mapping.start + delta, mapping.end + delta
+                start, end = uth_to_ph[mid].pos
 
             if curr_ph_pos_idx < start or (curr_ph_pos_idx == start and start != end):
                 hi = mid - 1
@@ -467,13 +462,7 @@ class PhonetizerMappings:
             if uth_idx == uth_start:
                 start, end = prev_start, prev_end
             else:
-                mapping = uth_to_ph[uth_idx]
-                block = mapping._block
-                if block is None:
-                    start, end = mapping.start, mapping.end
-                else:
-                    delta = block.delta
-                    start, end = mapping.start + delta, mapping.end + delta
+                start, end = uth_to_ph[uth_idx].pos
 
             if (
                 curr_ph_pos_idx > start
@@ -531,8 +520,12 @@ class PhonetizerMappings:
 
     def update_ph_one_to_many(
         self, curr_ph_pos_start: int, new_ph_pos_start: int, N: int
-    ) -> None:
-        """Update one to many relation ship"""
+    ) -> tuple[int, int]:
+        """Update one to many relation ship
+
+        Returns:
+            (uthmani start, uthmani end)
+        """
 
         # Shifting Tajweed Rules at curr_ph_pos_start for the tajweed rule parts
         # As the last shift (if we have shift occured before) end at the index before it
@@ -572,12 +565,18 @@ class PhonetizerMappings:
         if self._uth_start < len(self.uth_to_ph) - 1:
             self.shift(curr_ph_pos_start + 1, new_ph_pos_start + N, 0)
 
+        return (uth_idx, uth_idx + 1)
+
     def shift(
         self,
         curr_ph_pos_start: int,
         new_ph_pos_start: int,
         N: int,
-    ) -> None:
+    ) -> tuple[int, int]:
+        """
+        Returns:
+            (uthmani start, uthmani end)
+        """
         # Shifting Tajweed Rules
         self._taj_parts.shift(
             curr_ph_pos_start,
@@ -585,42 +584,57 @@ class PhonetizerMappings:
             new_ph_pos_start - curr_ph_pos_start,
         )
 
-        uth_start = self.find_uth_idx_or_deleted_start(curr_ph_pos_start)
         curr_end = curr_ph_pos_start + N
+
+        found_uth_start = self.find_uth_idx_or_deleted_start(curr_ph_pos_start)
+        if new_ph_pos_start - curr_ph_pos_start == 0:
+            return found_uth_start, found_uth_start + 1
+
         if N < 5:
             # Short ranges are cheaper to resolve with a forward scan from the
             # already-known start mapping.
-            uth_end = self.find_uth_idx_or_deleted_end_linear(curr_end, uth_start)
+            found_uth_end = self.find_uth_idx_or_deleted_end_linear(
+                curr_end, found_uth_start
+            )
         else:
-            uth_end = self.find_uth_idx_or_deleted_end_log_n(curr_end)
-
-        # assert self._is_uth_start_altered(), "a shift occured it has to be altered"
+            found_uth_end = self.find_uth_idx_or_deleted_end_log_n(curr_end)
 
         # skiping start as it was altered
-        if uth_start == self._uth_start:
-            uth_start += 1
+        uth_end = found_uth_end
+        if found_uth_start == self._uth_start:
+            uth_start = found_uth_start + 1
+        else:
+            uth_start = found_uth_start
 
-        if uth_start <= uth_end:
-            # Keep the pre-shift position of the last shifted entry. `_prev_pos`
-            # is a snapshot used by `_is_uth_start_altered`, not the new value.
-            prev_pos = self.uth_to_ph[uth_end].pos
-            shift = new_ph_pos_start - curr_ph_pos_start
-            self.range_add(uth_start, uth_end + 1, shift)
+        # Keep the pre-shift position of the last shifted entry. `_prev_pos`
+        # is a snapshot used by `_is_uth_start_altered`, not the new value.
+        prev_pos = self.uth_to_ph[uth_end].pos
+        shift = new_ph_pos_start - curr_ph_pos_start
+        # NOTE: if shift is zero we do not do nothing
+        self.range_add(uth_start, uth_end + 1, shift)
 
-            # Updatign our self._uth_start (states)
-            # avoiding updaing state with new pos
-            if uth_end != self._uth_start:
-                # A change happend so we need to udpate the:
-                # self_uth_start and self._prev_pos
-                self._uth_start = uth_end
-                self._prev_pos = prev_pos
+        # Updatign our self._uth_start (states)
+        # avoiding updaing state with new pos
+        if uth_end != self._uth_start:
+            # A change happend so we need to udpate the:
+            # self_uth_start and self._prev_pos
+            self._uth_start = uth_end
+            self._prev_pos = prev_pos
+
+        # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
+        return found_uth_start, found_uth_end
 
     def delete_shift(
         self,
         curr_ph_pos_start: int,
         new_ph_pos_start: int,
         N: int,
-    ) -> None:
+    ) -> tuple[int, int]:
+        """
+        Returns:
+            (uthmani start, uthmani end)
+        """
+
         # Shifting Tajweed rule parts
         self._taj_parts.delete_shift(
             curr_ph_pos_start, curr_ph_pos_start + N, new_ph_pos_start
@@ -629,9 +643,6 @@ class PhonetizerMappings:
         uth_end = self.find_uth_idx_or_deleted_end_linear(
             curr_ph_pos_start + N, uth_start
         )
-
-        if uth_start > uth_end:
-            return
 
         shift = new_ph_pos_start - curr_ph_pos_start
         prev_pos = self.uth_to_ph[uth_end].pos
@@ -658,11 +669,16 @@ class PhonetizerMappings:
             self._uth_start = uth_end
             self._prev_pos = prev_pos
 
+        # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
+        return uth_start, uth_end
+
     def insert_tajweed_rule_part(
         self,
         old_ph_pos_start: int,
         new_ph_pos_start: int,
         new_ph_pos_end: int,
+        # old_uth_start: int,
+        # old_uth_end: int,
         parsed_taj_rule_tag: str,
         dep_idx: int,
         num_deps: int,
@@ -1308,15 +1324,13 @@ class QuranREWithMapping:
 
         in_pos = 0
         out_pos = 0
-        shifted = False
         mappings.reset()
         for match in self.re_pat.finditer(text):
             out_text += text[in_pos : match.start()]  # text not cpatured by the pat
 
             keep_num = match.start() - in_pos
             # shifting mappings
-            if shifted:
-                mappings.shift(in_pos, out_pos, keep_num)
+            mappings.shift(in_pos, out_pos, keep_num)
 
             in_pos = match.start()
             out_pos += keep_num
@@ -1334,36 +1348,31 @@ class QuranREWithMapping:
                     tag_rep_text = expand_replacement(m_tag.rep_parts, match)
                     tag_rep_len = len(tag_rep_text)
                     min_both_len = min(tag_pat_len, tag_rep_len)
-                    if (tag_pat_len == tag_rep_len) and shifted:
+                    if tag_pat_len == tag_rep_len:
                         # equal mapping
                         mappings.shift(in_pos, out_pos, tag_pat_len)
-                    elif (tag_pat_len == tag_rep_len) and not shifted:
-                        ...
+
                     elif tag_pat_len == 1 and (len(tag_rep_text) > 1):
                         # one to many
                         mappings.update_ph_one_to_many(in_pos, out_pos, tag_rep_len)
-                        shifted = True
+
                     elif tag_pat_text[:min_both_len] == tag_rep_text[:min_both_len]:
                         if tag_rep_len > tag_pat_len:
                             # insert
-                            if shifted:
-                                mappings.shift(in_pos, out_pos, min_both_len - 1)
+                            mappings.shift(in_pos, out_pos, min_both_len - 1)
                             mappings.update_ph_one_to_many(
                                 in_pos + min_both_len - 1,
                                 out_pos + min_both_len - 1,
                                 tag_rep_len - min_both_len + 1,
                             )
-                            shifted = True
                         else:
                             # delete
-                            if shifted:
-                                mappings.shift(in_pos, out_pos, min_both_len)
+                            mappings.shift(in_pos, out_pos, min_both_len)
                             mappings.delete_shift(
                                 in_pos + min_both_len,
                                 out_pos + min_both_len,
                                 tag_pat_len - tag_rep_len,
                             )
-                            shifted = True
 
                     else:
                         raise MappedTagPrasingCardinalityError(
@@ -1374,13 +1383,14 @@ class QuranREWithMapping:
                     # Deletion
                     tag_rep_text = ""
                     mappings.delete_shift(in_pos, out_pos, tag_pat_len)
-                    shifted = True
 
                 if m_tag.tag_tp in {"TAJWEED", "TAJWEED_DEP"}:
                     mappings.insert_tajweed_rule_part(
                         in_pos,
                         out_pos,
                         out_pos + len(tag_rep_text),
+                        # old_uth_start,
+                        # old_uth_end,
                         m_tag.taj_tag,  # NOTE: the associated pivot (T) tag so a pivot and its deps share the same id
                         m_tag.dep_idx,
                         m_tag.num_deps,
@@ -1396,7 +1406,7 @@ class QuranREWithMapping:
 
         # The rest of positions
         out_text += text[in_pos:]
-        if shifted and in_pos < len(text):
+        if in_pos < len(text):
             mappings.shift(in_pos, out_pos, len(text) - in_pos)
         mappings.finalize(len(text), len(out_text))
 
