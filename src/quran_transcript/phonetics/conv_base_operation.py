@@ -299,7 +299,7 @@ class PhonetizerMappings:
 
     def __post_init__(self):
         self._prev_pos: tuple[int, int] = (-1, -1)
-        self._uth_start: int = -1
+        self._uth_cursor: int = -1
         self._taj_to_id = {}
         self._taj_parts = TajweedRulePartContainer()
         self._taj_to_first_to_watch: dict[str, Literal["TAJ", "DEP"]] = {}
@@ -365,7 +365,7 @@ class PhonetizerMappings:
             mapping_pos.end += delta
 
     def reset(self):
-        self._uth_start = -1
+        self._uth_cursor = -1
         self._prev_pos = (-1, -1)
         self._taj_to_id = {}
         self._taj_to_first_to_watch = {}
@@ -379,34 +379,42 @@ class PhonetizerMappings:
         return cls(uth_to_ph=uth_to_ph)
 
     def init_uth_start(self, ph_pos_idx: int) -> None:
-        if self._uth_start != -1:
+        if self._uth_cursor != -1:
             return
-        lo, hi = 0, len(self.uth_to_ph) - 1
-        found_uth_idx = -1
-        while lo <= hi:
-            mid = (lo + hi) // 2
-            start, end = self.uth_to_ph[mid].pos
-            if ph_pos_idx < start:
-                hi = mid - 1
-            elif ph_pos_idx >= end:
-                lo = mid + 1
-            else:
-                found_uth_idx = mid
-                break
-        if found_uth_idx == -1:
-            raise ValueError("Can not find uth_idx at first time")
 
-        self._uth_start = found_uth_idx
-        self._prev_pos = self.uth_to_ph[found_uth_idx].pos
+        for uth_idx in range(self.__len__()):
+            start, end = self.uth_to_ph[uth_idx].pos
+            if ph_pos_idx >= start and ph_pos_idx < end:
+                self._uth_cursor = uth_idx
+                self._prev_pos = (start, end)
+                return
+        raise ValueError("Can not find uth_idx at the start")
+
+        # lo, hi = 0, len(self.uth_to_ph) - 1
+        # found_uth_idx = -1
+        # while lo <= hi:
+        #     mid = (lo + hi) // 2
+        #     start, end = self.uth_to_ph[mid].pos
+        #     if ph_pos_idx < start:
+        #         hi = mid - 1
+        #     elif ph_pos_idx >= end:
+        #         lo = mid + 1
+        #     else:
+        #         found_uth_idx = mid
+        #         break
+        # if found_uth_idx == -1:
+        #     raise ValueError("Can not find uth_idx at first time")
+        # self._uth_cursor = found_uth_idx
+        # self._prev_pos = self.uth_to_ph[found_uth_idx].pos
 
     def _is_uth_start_altered(self) -> bool:
-        return self.uth_to_ph[self._uth_start].pos != self._prev_pos
+        return self.uth_to_ph[self._uth_cursor].pos != self._prev_pos
 
     def find_uth_idx(self, curr_ph_pos_idx: int) -> int:
         self.init_uth_start(curr_ph_pos_idx)
 
-        for uth_idx in range(self._uth_start, len(self.uth_to_ph)):
-            if uth_idx == self._uth_start and self._is_uth_start_altered():
+        for uth_idx in range(self._uth_cursor, len(self.uth_to_ph)):
+            if uth_idx == self._uth_cursor and self._is_uth_start_altered():
                 start, end = self._prev_pos
             else:
                 start, end = self.uth_to_ph[uth_idx].pos
@@ -418,8 +426,8 @@ class PhonetizerMappings:
     def find_uth_idx_or_deleted_start(self, curr_ph_pos_idx: int) -> int:
         self.init_uth_start(curr_ph_pos_idx)
 
-        for uth_idx in range(self._uth_start, len(self.uth_to_ph)):
-            if uth_idx == self._uth_start and self._is_uth_start_altered():
+        for uth_idx in range(self._uth_cursor, len(self.uth_to_ph)):
+            if uth_idx == self._uth_cursor and self._is_uth_start_altered():
                 start, end = self._prev_pos
             else:
                 start, end = self.uth_to_ph[uth_idx].pos
@@ -433,7 +441,7 @@ class PhonetizerMappings:
         self.init_uth_start(curr_ph_pos_idx)
 
         uth_to_ph = self.uth_to_ph
-        uth_start = self._uth_start
+        uth_start = self._uth_cursor
         prev_start, prev_end = self._prev_pos
 
         lo = uth_start
@@ -486,18 +494,17 @@ class PhonetizerMappings:
         """
         self.init_uth_start(curr_ph_pos_idx)
 
-        uth_to_ph = self.uth_to_ph
-        uth_start = self._uth_start
+        uth_start = self._uth_cursor
         prev_start, prev_end = self._prev_pos
         if start_idx is None:
             start_idx = uth_start
 
         found_uth_idx = -1
-        for uth_idx in range(start_idx, len(uth_to_ph)):
+        for uth_idx in range(start_idx, self.__len__()):
             if uth_idx == uth_start:
                 start, end = prev_start, prev_end
             else:
-                mapping = uth_to_ph[uth_idx]
+                mapping = self.uth_to_ph[uth_idx]
                 block = mapping._block
                 if block is None:
                     start, end = mapping.start, mapping.end
@@ -538,18 +545,18 @@ class PhonetizerMappings:
 
         # update uth_to_ph
         uth_idx = self.find_uth_idx(curr_ph_pos_start)
-        if uth_idx == self._uth_start:
+        if uth_idx == self._uth_cursor:
             # This implies two cases:
             # 1. That the one to many update is the first change to the mappings
             # 2. Or is altered (chages happends before)
             start = self.uth_to_ph[uth_idx].pos[0]
             old_span = self.uth_to_ph[uth_idx].pos[1] - self.uth_to_ph[uth_idx].pos[0]
 
-        elif uth_idx > self._uth_start:
+        elif uth_idx > self._uth_cursor:
             # This implies a shift has occured in ids before uth_idx
 
             # Moving the _uth_start
-            self._uth_start = uth_idx
+            self._uth_cursor = uth_idx
             self._prev_pos = self.uth_to_ph[uth_idx].pos
 
             start = self.uth_to_ph[uth_idx - 1].pos[1]
@@ -562,7 +569,7 @@ class PhonetizerMappings:
             start + old_span + N - 1,
         )
         # Shifting rest of items (as a delete might occur after the one to many)
-        if self._uth_start < len(self.uth_to_ph) - 1:
+        if self._uth_cursor < len(self.uth_to_ph) - 1:
             self.shift(curr_ph_pos_start + 1, new_ph_pos_start + N, 0)
 
         return (uth_idx, uth_idx + 1)
@@ -587,21 +594,23 @@ class PhonetizerMappings:
         curr_end = curr_ph_pos_start + N
 
         found_uth_start = self.find_uth_idx_or_deleted_start(curr_ph_pos_start)
-        if new_ph_pos_start - curr_ph_pos_start == 0:
-            return found_uth_start, found_uth_start + 1
 
-        if N < 5:
-            # Short ranges are cheaper to resolve with a forward scan from the
-            # already-known start mapping.
-            found_uth_end = self.find_uth_idx_or_deleted_end_linear(
-                curr_end, found_uth_start
-            )
+        assert found_uth_start == self._uth_cursor
+        if self._prev_pos[0] <= curr_end < self._prev_pos[1]:
+            found_uth_end = self._uth_cursor
         else:
-            found_uth_end = self.find_uth_idx_or_deleted_end_log_n(curr_end)
+            if N < 5:
+                # Short ranges are cheaper to resolve with a forward scan from the
+                # already-known start mapping.
+                found_uth_end = self.find_uth_idx_or_deleted_end_linear(
+                    curr_end, found_uth_start
+                )
+            else:
+                found_uth_end = self.find_uth_idx_or_deleted_end_log_n(curr_end)
 
         # skiping start as it was altered
         uth_end = found_uth_end
-        if found_uth_start == self._uth_start:
+        if found_uth_start == self._uth_cursor:
             uth_start = found_uth_start + 1
         else:
             uth_start = found_uth_start
@@ -613,12 +622,12 @@ class PhonetizerMappings:
         # NOTE: if shift is zero we do not do nothing
         self.range_add(uth_start, uth_end + 1, shift)
 
-        # Updatign our self._uth_start (states)
+        # Updatign our self._uth_cursor (states)
         # avoiding updaing state with new pos
-        if uth_end != self._uth_start:
+        if uth_end != self._uth_cursor:
             # A change happend so we need to udpate the:
             # self_uth_start and self._prev_pos
-            self._uth_start = uth_end
+            self._uth_cursor = uth_end
             self._prev_pos = prev_pos
 
         # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
@@ -648,8 +657,8 @@ class PhonetizerMappings:
         prev_pos = self.uth_to_ph[uth_end].pos
         for uth_idx in range(uth_start, uth_end + 1):
             start, end = self.uth_to_ph[uth_idx].pos
-            if uth_idx != self._uth_start:
-                # self._uth_start is already shifted
+            if uth_idx != self._uth_cursor:
+                # self._uth_cursor is already shifted
                 start += shift
                 end += shift
 
@@ -662,11 +671,11 @@ class PhonetizerMappings:
                 # delete the entire map
                 self.uth_to_ph[uth_idx].deleted = True
 
-        # Updating our self._uth_start (states)
+        # Updating our self._uth_cursor (states)
         # avoiding updaing state with new pos
-        if uth_end != self._uth_start:
+        if uth_end != self._uth_cursor:
             # A change happend so we need to udpate the:
-            self._uth_start = uth_end
+            self._uth_cursor = uth_end
             self._prev_pos = prev_pos
 
         # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
@@ -1406,7 +1415,7 @@ class QuranREWithMapping:
 
         # The rest of positions
         out_text += text[in_pos:]
-        if in_pos < len(text):
+        if (in_pos < len(text)) and (in_pos != out_pos):
             mappings.shift(in_pos, out_pos, len(text) - in_pos)
         mappings.finalize(len(text), len(out_text))
 
