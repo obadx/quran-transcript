@@ -143,6 +143,7 @@ class TajweedRulePart:
     taj_type: TajweedRuleType
     tag: str
     ph_idx: int
+    uth_idx: int
     dep_idx: int
     num_deps: int
 
@@ -432,7 +433,7 @@ class PhonetizerMappings:
             else:
                 start, end = self.uth_to_ph[uth_idx].pos
 
-            if curr_ph_pos_idx >= start and curr_ph_pos_idx <= end:
+            if (end > curr_ph_pos_idx >= start) or (curr_ph_pos_idx == start == end):
                 return uth_idx
         raise ValueError("Can not find uth_idx")
 
@@ -484,7 +485,8 @@ class PhonetizerMappings:
         return found_uth_idx
 
     def find_uth_idx_or_deleted_end_linear(
-        self, curr_ph_pos_idx: int, start_idx: int | None = None
+        self,
+        curr_ph_pos_idx: int,
     ) -> int:
         """Linear variant of `find_uth_idx_or_deleted_end_log_n`.
 
@@ -496,11 +498,9 @@ class PhonetizerMappings:
 
         uth_start = self._uth_cursor
         prev_start, prev_end = self._prev_pos
-        if start_idx is None:
-            start_idx = uth_start
 
         found_uth_idx = -1
-        for uth_idx in range(start_idx, self.__len__()):
+        for uth_idx in range(self._uth_cursor, self.__len__()):
             if uth_idx == uth_start:
                 start, end = prev_start, prev_end
             else:
@@ -595,16 +595,14 @@ class PhonetizerMappings:
 
         found_uth_start = self.find_uth_idx_or_deleted_start(curr_ph_pos_start)
 
-        assert found_uth_start == self._uth_cursor
         if self._prev_pos[0] <= curr_end < self._prev_pos[1]:
             found_uth_end = self._uth_cursor
         else:
+            print(curr_end, self._uth_cursor, self._prev_pos, found_uth_start)
             if N < 5:
                 # Short ranges are cheaper to resolve with a forward scan from the
                 # already-known start mapping.
-                found_uth_end = self.find_uth_idx_or_deleted_end_linear(
-                    curr_end, found_uth_start
-                )
+                found_uth_end = self.find_uth_idx_or_deleted_end_linear(curr_end)
             else:
                 found_uth_end = self.find_uth_idx_or_deleted_end_log_n(curr_end)
 
@@ -631,7 +629,7 @@ class PhonetizerMappings:
             self._prev_pos = prev_pos
 
         # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
-        return found_uth_start, found_uth_end
+        return found_uth_start, found_uth_end + 1
 
     def delete_shift(
         self,
@@ -649,9 +647,7 @@ class PhonetizerMappings:
             curr_ph_pos_start, curr_ph_pos_start + N, new_ph_pos_start
         )
         uth_start = self.find_uth_idx_or_deleted_start(curr_ph_pos_start)
-        uth_end = self.find_uth_idx_or_deleted_end_linear(
-            curr_ph_pos_start + N, uth_start
-        )
+        uth_end = self.find_uth_idx_or_deleted_end_linear(curr_ph_pos_start + N)
 
         shift = new_ph_pos_start - curr_ph_pos_start
         prev_pos = self.uth_to_ph[uth_end].pos
@@ -679,15 +675,15 @@ class PhonetizerMappings:
             self._prev_pos = prev_pos
 
         # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
-        return uth_start, uth_end
+        return uth_start, uth_end + 1
 
     def insert_tajweed_rule_part(
         self,
         old_ph_pos_start: int,
         new_ph_pos_start: int,
         new_ph_pos_end: int,
-        # old_uth_start: int,
-        # old_uth_end: int,
+        old_uth_start: int,
+        old_uth_end: int,
         parsed_taj_rule_tag: str,
         dep_idx: int,
         num_deps: int,
@@ -733,6 +729,7 @@ class PhonetizerMappings:
                 taj_type=tajweed_rule_type,
                 tag=tajweed_rule_tag,
                 ph_idx=new_ph_pos_start,
+                uth_idx=old_uth_start,
                 num_deps=num_deps,
                 dep_idx=dep_idx,
             )
@@ -745,6 +742,7 @@ class PhonetizerMappings:
                 taj_type=tajweed_rule_type,
                 tag=tajweed_rule_tag,
                 ph_idx=new_ph_pos_end,
+                uth_idx=old_uth_end,
                 num_deps=num_deps,
                 dep_idx=dep_idx,
             )
@@ -771,19 +769,25 @@ class PhonetizerMappings:
                 taj_to_meta[part.id] = TajweedRuleMetadata(
                     pivot=(-1, -1),
                     deps=[(-1, -1) for _ in range(part.num_deps)],
+                    uth_pivot=(-1, -1),
+                    uth_deps=[(-1, -1) for _ in range(part.num_deps)],
                     tag=part.tag,
                     rule_type=part.taj_type,
                 )
 
             match part.part_type:
                 case "PIVOT_START":
-                    taj_to_meta[part.id].update_pivot_start(part.ph_idx)
+                    taj_to_meta[part.id].update_pivot_start(part.ph_idx, part.uth_idx)
                 case "PIVOT_END":
-                    taj_to_meta[part.id].update_pivot_end(part.ph_idx)
+                    taj_to_meta[part.id].update_pivot_end(part.ph_idx, part.uth_idx)
                 case "DEP_START":
-                    taj_to_meta[part.id].update_dep_start(part.dep_idx, part.ph_idx)
+                    taj_to_meta[part.id].update_dep_start(
+                        part.dep_idx, part.ph_idx, part.uth_idx
+                    )
                 case "DEP_END":
-                    taj_to_meta[part.id].update_dep_end(part.dep_idx, part.ph_idx)
+                    taj_to_meta[part.id].update_dep_end(
+                        part.dep_idx, part.ph_idx, part.uth_idx
+                    )
 
         # TODO: handel the deleted position tajweed rule as it will be repeated prev_pos, del_pos, nex_pos not here but this can be use for rules with deletion
         taj_ids = list(taj_to_meta.keys())
@@ -1359,25 +1363,31 @@ class QuranREWithMapping:
                     min_both_len = min(tag_pat_len, tag_rep_len)
                     if tag_pat_len == tag_rep_len:
                         # equal mapping
-                        mappings.shift(in_pos, out_pos, tag_pat_len)
+                        uth_start, uth_end = mappings.shift(
+                            in_pos, out_pos, tag_pat_len
+                        )
 
                     elif tag_pat_len == 1 and (len(tag_rep_text) > 1):
                         # one to many
-                        mappings.update_ph_one_to_many(in_pos, out_pos, tag_rep_len)
+                        uth_start, uth_end = mappings.update_ph_one_to_many(
+                            in_pos, out_pos, tag_rep_len
+                        )
 
                     elif tag_pat_text[:min_both_len] == tag_rep_text[:min_both_len]:
                         if tag_rep_len > tag_pat_len:
                             # insert
-                            mappings.shift(in_pos, out_pos, min_both_len - 1)
-                            mappings.update_ph_one_to_many(
+                            uth_start, _ = mappings.shift(
+                                in_pos, out_pos, min_both_len - 1
+                            )
+                            _, uth_end = mappings.update_ph_one_to_many(
                                 in_pos + min_both_len - 1,
                                 out_pos + min_both_len - 1,
                                 tag_rep_len - min_both_len + 1,
                             )
                         else:
                             # delete
-                            mappings.shift(in_pos, out_pos, min_both_len)
-                            mappings.delete_shift(
+                            uth_start, _ = mappings.shift(in_pos, out_pos, min_both_len)
+                            _, uth_end = mappings.delete_shift(
                                 in_pos + min_both_len,
                                 out_pos + min_both_len,
                                 tag_pat_len - tag_rep_len,
@@ -1391,15 +1401,18 @@ class QuranREWithMapping:
                     # the tag_pat_len for regs that are zero lenght like `z?`
                     # Deletion
                     tag_rep_text = ""
-                    mappings.delete_shift(in_pos, out_pos, tag_pat_len)
+                    uth_start, uth_end = mappings.delete_shift(
+                        in_pos, out_pos, tag_pat_len
+                    )
 
                 if m_tag.tag_tp in {"TAJWEED", "TAJWEED_DEP"}:
+                    print("INserting in sub")
                     mappings.insert_tajweed_rule_part(
                         in_pos,
                         out_pos,
                         out_pos + len(tag_rep_text),
-                        # old_uth_start,
-                        # old_uth_end,
+                        uth_start,
+                        uth_end,
                         m_tag.taj_tag,  # NOTE: the associated pivot (T) tag so a pivot and its deps share the same id
                         m_tag.dep_idx,
                         m_tag.num_deps,
@@ -1452,7 +1465,10 @@ class QuranREWithMapping:
         )
 
         mappings.reset()
+        pos = 0
         for match in self.re_pat.finditer(text):
+            keep_num = match.start() - pos
+            mappings.shift(pos, pos, keep_num)
             pos = match.start()
             for m_tag in self.mapped_tags:
                 # pattern exist not deleted
@@ -1463,11 +1479,16 @@ class QuranREWithMapping:
                 tag_pat_text = tag_mat.group()
                 tag_pat_len = len(tag_pat_text)
 
+                uth_start, uth_end = mappings.shift(pos, pos, tag_pat_len)
+
                 if m_tag.tag_tp in {"TAJWEED", "TAJWEED_DEP"}:
+                    print("INserting in Tajweed")
                     mappings.insert_tajweed_rule_part(
                         pos,
                         pos,
                         pos + tag_pat_len,
+                        uth_start,
+                        uth_end,
                         m_tag.taj_tag,  # NOTE: the associated pivot (T) tag so a pivot and its deps share the same id
                         m_tag.dep_idx,
                         m_tag.num_deps,
