@@ -1115,6 +1115,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 2),
                         deps=[],
+                        uth_pivot=(0, 2),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1142,6 +1144,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 1),
                         deps=[],
+                        uth_pivot=(0, 1),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1150,6 +1154,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(2, 3),
                         deps=[],
+                        uth_pivot=(2, 3),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1158,6 +1164,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(4, 5),
                         deps=[],
+                        uth_pivot=(4, 5),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1166,6 +1174,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(6, 7),
                         deps=[],
+                        uth_pivot=(6, 7),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1193,6 +1203,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 2),
                         deps=[],
+                        uth_pivot=(0, 2),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1201,6 +1213,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(2, 3),
                         deps=[],
+                        uth_pivot=(2, 3),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1209,6 +1223,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(5, 7),
                         deps=[],
+                        uth_pivot=(5, 7),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1217,6 +1233,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(7, 8),
                         deps=[],
+                        uth_pivot=(7, 8),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1244,6 +1262,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 2),
                         deps=[(2, 3)],
+                        uth_pivot=(0, 2),
+                        uth_deps=[(2, 3)],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1252,6 +1272,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(4, 6),
                         deps=[(6, 7)],
+                        uth_pivot=(4, 6),
+                        uth_deps=[(6, 7)],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1279,6 +1301,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(1, 3),
                         deps=[(0, 1)],
+                        uth_pivot=(1, 3),
+                        uth_deps=[(0, 1)],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1287,6 +1311,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(5, 7),
                         deps=[(4, 5)],
+                        uth_pivot=(5, 7),
+                        uth_deps=[(4, 5)],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1318,6 +1344,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(4, 4),
                         deps=[],
+                        uth_pivot=(4, 6),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1348,6 +1376,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 4),
                         deps=[],
+                        uth_pivot=(0, 1),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1378,6 +1408,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 4),
                         deps=[],
+                        uth_pivot=(0, 1),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1408,6 +1440,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 4),
                         deps=[(5, 6)],
+                        uth_pivot=(0, 1),
+                        uth_deps=[(2, 3)],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1439,6 +1473,8 @@ class TestSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 4),
                         deps=[(4, 5)],
+                        uth_pivot=(0, 1),
+                        uth_deps=[(2, 3)],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1560,6 +1596,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(0, 2),
                         deps=[],
+                        uth_pivot=(0, 2),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1568,6 +1606,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(5, 6),
                         deps=[],
+                        uth_pivot=(5, 6),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.NORMAL_MADD,
                     )
@@ -1599,6 +1639,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(0, 2),
                         deps=[],
+                        uth_pivot=(0, 2),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1607,6 +1649,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(4, 5),
                         deps=[(5, 6)],
+                        uth_pivot=(4, 5),
+                        uth_deps=[(5, 6)],
                         tag="",
                         rule_type=TajweedRuleType.NORMAL_MADD,
                     )
@@ -1638,6 +1682,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(0, 2),
                         deps=[],
+                        uth_pivot=(0, 2),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1646,6 +1692,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(5, 6),
                         deps=[(4, 5)],
+                        uth_pivot=(5, 6),
+                        uth_deps=[(4, 5)],
                         tag="",
                         rule_type=TajweedRuleType.NORMAL_MADD,
                     )
@@ -1677,6 +1725,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(0, 2),
                         deps=[],
+                        uth_pivot=(0, 2),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1685,6 +1735,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(4, 5),
                         deps=[(5, 6)],
+                        uth_pivot=(4, 5),
+                        uth_deps=[(5, 6)],
                         tag="",
                         rule_type=TajweedRuleType.NORMAL_MADD,
                     )
@@ -1693,6 +1745,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(7, 8),
                         deps=[(8, 9)],
+                        uth_pivot=(7, 8),
+                        uth_deps=[(8, 9)],
                         tag="",
                         rule_type=TajweedRuleType.NORMAL_MADD,
                     )
@@ -1701,6 +1755,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(13, 14),
                         deps=[(14, 15)],
+                        uth_pivot=(13, 14),
+                        uth_deps=[(14, 15)],
                         tag="",
                         rule_type=TajweedRuleType.NORMAL_MADD,
                     )
@@ -1732,6 +1788,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(0, 2),
                         deps=[],
+                        uth_pivot=(0, 2),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -1740,6 +1798,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(5, 6),
                         deps=[(4, 5)],
+                        uth_pivot=(5, 6),
+                        uth_deps=[(4, 5)],
                         tag="",
                         rule_type=TajweedRuleType.NORMAL_MADD,
                     )
@@ -1748,6 +1808,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(8, 9),
                         deps=[(7, 8)],
+                        uth_pivot=(8, 9),
+                        uth_deps=[(7, 8)],
                         tag="",
                         rule_type=TajweedRuleType.NORMAL_MADD,
                     )
@@ -1756,6 +1818,8 @@ class TestAddTajweedRuleWithTaggedPat:
                     TajweedRuleMetadata(
                         pivot=(14, 15),
                         deps=[(13, 14)],
+                        uth_pivot=(14, 15),
+                        uth_deps=[(13, 14)],
                         tag="",
                         rule_type=TajweedRuleType.NORMAL_MADD,
                     )
@@ -2080,6 +2144,8 @@ class TestCascadedSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 2),
                         deps=[(2, 4)],
+                        uth_pivot=(0, 2),
+                        uth_deps=[(2, 4)],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -2123,6 +2189,8 @@ class TestCascadedSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 0),
                         deps=[(0, 2)],
+                        uth_pivot=(0, 2),
+                        uth_deps=[(2, 4)],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -2165,6 +2233,8 @@ class TestCascadedSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(0, 5),
                         deps=[(5, 6)],
+                        uth_pivot=(0, 2),
+                        uth_deps=[(2, 3)],
                         tag="",
                         rule_type=TajweedRuleType.LAZIM_MADD,
                     )
@@ -2173,6 +2243,8 @@ class TestCascadedSubWithTaggedMappingTajweed:
                     TajweedRuleMetadata(
                         pivot=(1, 5),
                         deps=[],
+                        uth_pivot=(1, 2),
+                        uth_deps=[],
                         tag="",
                         rule_type=TajweedRuleType.NORMAL_MADD,
                     )

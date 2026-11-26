@@ -424,7 +424,11 @@ class PhonetizerMappings:
                 return uth_idx
         raise ValueError("Can not find uth_idx")
 
-    def find_uth_idx_or_deleted_start(self, curr_ph_pos_idx: int) -> int:
+    def find_uth_idx_or_deleted_start(
+        self,
+        curr_ph_pos_idx: int,
+        include_end: bool = False,
+    ) -> int:
         self.init_uth_start(curr_ph_pos_idx)
 
         for uth_idx in range(self._uth_cursor, len(self.uth_to_ph)):
@@ -433,7 +437,11 @@ class PhonetizerMappings:
             else:
                 start, end = self.uth_to_ph[uth_idx].pos
 
-            if (end > curr_ph_pos_idx >= start) or (curr_ph_pos_idx == start == end):
+            if (
+                (end > curr_ph_pos_idx >= start)
+                or (curr_ph_pos_idx == start == end)
+                or (include_end and curr_ph_pos_idx == end)
+            ):
                 return uth_idx
         raise ValueError("Can not find uth_idx")
 
@@ -487,12 +495,13 @@ class PhonetizerMappings:
     def find_uth_idx_or_deleted_end_linear(
         self,
         curr_ph_pos_idx: int,
+        start_idx: int,
     ) -> int:
         """Linear variant of `find_uth_idx_or_deleted_end_log_n`.
 
         `curr_ph_pos_idx` is exclusive, matching the log-n variant. `start_idx`
-        may be passed when the caller already resolved the start mapping with
-        `find_uth_idx_or_deleted_start`.
+        is the mapping already resolved by `find_uth_idx_or_deleted_start` for
+        the beginning of the same range.
         """
         self.init_uth_start(curr_ph_pos_idx)
 
@@ -500,7 +509,7 @@ class PhonetizerMappings:
         prev_start, prev_end = self._prev_pos
 
         found_uth_idx = -1
-        for uth_idx in range(self._uth_cursor, self.__len__()):
+        for uth_idx in range(start_idx, self.__len__()):
             if uth_idx == uth_start:
                 start, end = prev_start, prev_end
             else:
@@ -593,16 +602,24 @@ class PhonetizerMappings:
 
         curr_end = curr_ph_pos_start + N
 
-        found_uth_start = self.find_uth_idx_or_deleted_start(curr_ph_pos_start)
+        found_uth_start = self.find_uth_idx_or_deleted_start(
+            curr_ph_pos_start,
+            include_end=(N == 0),
+        )
 
-        if self._prev_pos[0] <= curr_end < self._prev_pos[1]:
+        if (
+            found_uth_start == self._uth_cursor
+            and self._prev_pos[0] <= curr_end < self._prev_pos[1]
+        ):
             found_uth_end = self._uth_cursor
         else:
-            print(curr_end, self._uth_cursor, self._prev_pos, found_uth_start)
             if N < 5:
                 # Short ranges are cheaper to resolve with a forward scan from the
                 # already-known start mapping.
-                found_uth_end = self.find_uth_idx_or_deleted_end_linear(curr_end)
+                found_uth_end = self.find_uth_idx_or_deleted_end_linear(
+                    curr_end,
+                    found_uth_start,
+                )
             else:
                 found_uth_end = self.find_uth_idx_or_deleted_end_log_n(curr_end)
 
@@ -629,6 +646,8 @@ class PhonetizerMappings:
             self._prev_pos = prev_pos
 
         # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
+        if N == 0:
+            return found_uth_start, found_uth_start
         return found_uth_start, found_uth_end + 1
 
     def delete_shift(
@@ -647,7 +666,10 @@ class PhonetizerMappings:
             curr_ph_pos_start, curr_ph_pos_start + N, new_ph_pos_start
         )
         uth_start = self.find_uth_idx_or_deleted_start(curr_ph_pos_start)
-        uth_end = self.find_uth_idx_or_deleted_end_linear(curr_ph_pos_start + N)
+        uth_end = self.find_uth_idx_or_deleted_end_linear(
+            curr_ph_pos_start + N,
+            uth_start,
+        )
 
         shift = new_ph_pos_start - curr_ph_pos_start
         prev_pos = self.uth_to_ph[uth_end].pos
@@ -1406,7 +1428,6 @@ class QuranREWithMapping:
                     )
 
                 if m_tag.tag_tp in {"TAJWEED", "TAJWEED_DEP"}:
-                    print("INserting in sub")
                     mappings.insert_tajweed_rule_part(
                         in_pos,
                         out_pos,
@@ -1482,7 +1503,6 @@ class QuranREWithMapping:
                 uth_start, uth_end = mappings.shift(pos, pos, tag_pat_len)
 
                 if m_tag.tag_tp in {"TAJWEED", "TAJWEED_DEP"}:
-                    print("INserting in Tajweed")
                     mappings.insert_tajweed_rule_part(
                         pos,
                         pos,
