@@ -405,16 +405,16 @@ if __name__ == "__main__":
     #     mid_taj_rule=TajweedRuleType.NORMAL_MADD,
     # )
 
-    # Cascaded: Tajweed Rule only + Dep + delete the tajweed rule at end
-    run_case(
-        "abcdef",
-        r"M:<T:ef><D0:($)>",
-        r"",
-        r"M:<T:cd><D0:($)>",
-        r"",
-        first_taj_rule=TajweedRuleType.LAZIM_MADD,
-        mid_taj_rule=TajweedRuleType.NORMAL_MADD,
-    )
+    # # Cascaded: Tajweed Rule only + Dep + delete the tajweed rule at end
+    # run_case(
+    #     "abcdef",
+    #     r"M:<T:ef><D0:($)>",
+    #     r"",
+    #     r"M:<T:cd><D0:($)>",
+    #     r"",
+    #     first_taj_rule=TajweedRuleType.LAZIM_MADD,
+    #     mid_taj_rule=TajweedRuleType.NORMAL_MADD,
+    # )
 
     # # Cascaded: Tajweed Rule only + Dep + delete the tajweed rule at end in between text
     # run_case(
@@ -612,16 +612,14 @@ if __name__ == "__main__":
     #     first_taj_rule=TajweedRuleType.NORMAL_MADD,
     # )
 
-    # # insert_taj_cond must find a rule that moved into new_map
-    # run_case(
-    #     "aZb",
-    #     r"M:<T:b>",
-    #     r"<T:b>",
-    #     mid_pat=r"M:Z<T:b>",
-    #     mid_rep=r"<T:b>",
-    #     first_taj_rule=TajweedRuleType.LAZIM_MADD,
-    #     mid_taj_rule=TajweedRuleType.NORMAL_MADD,
-    #     mid_insert_taj_cond=lambda rules, _: (
-    #         TajweedRuleType.LAZIM_MADD not in rules
-    #     ),
-    # )
+    # insert_taj_cond must find a rule that moved into new_map
+    run_case(
+        "aZb",
+        r"M:<T:b>",
+        r"<T:b>",
+        mid_pat=r"M:Z<T:b>",
+        mid_rep=r"<T:b>",
+        first_taj_rule=TajweedRuleType.LAZIM_MADD,
+        mid_taj_rule=TajweedRuleType.NORMAL_MADD,
+        mid_insert_taj_cond=lambda rules, _: TajweedRuleType.LAZIM_MADD not in rules,
+    )

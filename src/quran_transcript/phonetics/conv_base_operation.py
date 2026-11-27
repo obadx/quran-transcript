@@ -391,23 +391,6 @@ class PhonetizerMappings:
                 return
         raise ValueError("Can not find uth_idx at the start")
 
-        # lo, hi = 0, len(self.uth_to_ph) - 1
-        # found_uth_idx = -1
-        # while lo <= hi:
-        #     mid = (lo + hi) // 2
-        #     start, end = self.uth_to_ph[mid].pos
-        #     if ph_pos_idx < start:
-        #         hi = mid - 1
-        #     elif ph_pos_idx >= end:
-        #         lo = mid + 1
-        #     else:
-        #         found_uth_idx = mid
-        #         break
-        # if found_uth_idx == -1:
-        #     raise ValueError("Can not find uth_idx at first time")
-        # self._uth_cursor = found_uth_idx
-        # self._prev_pos = self.uth_to_ph[found_uth_idx].pos
-
     def _is_uth_start_altered(self) -> bool:
         return self.uth_to_ph[self._uth_cursor].pos != self._prev_pos
 
@@ -445,8 +428,15 @@ class PhonetizerMappings:
                 return uth_idx
         raise ValueError("Can not find uth_idx")
 
-    def find_uth_idx_or_deleted_end_log_n(self, curr_ph_pos_idx: int) -> int:
-        """curr_ph_pos_idx: is exclusive"""
+    def find_uth_idx_or_deleted_end_log_n(
+        self, curr_ph_pos_idx: int
+    ) -> tuple[int, int]:
+        """curr_ph_pos_idx: is exclusive
+
+        Return:
+            tuple of first and last occurance of the uthmani idx to account
+            for deleted segments as we can have many deleted uthmani poses
+        """
         self.init_uth_start(curr_ph_pos_idx)
 
         uth_to_ph = self.uth_to_ph
@@ -456,6 +446,7 @@ class PhonetizerMappings:
         lo = uth_start
         hi = len(uth_to_ph) - 1
         found_uth_idx = -1
+        first_found_uth_idx = -1
         while lo <= hi:
             mid = (lo + hi) // 2
 
@@ -474,6 +465,8 @@ class PhonetizerMappings:
         if found_uth_idx == -1:
             raise ValueError("Can not find uth_idx at first time")
 
+        first_found_uth_idx = found_uth_idx
+
         # Checking we have the most last end
         for uth_idx in range(found_uth_idx, len(uth_to_ph)):
             if uth_idx == uth_start:
@@ -490,24 +483,29 @@ class PhonetizerMappings:
             elif start > curr_ph_pos_idx:
                 break
 
-        return found_uth_idx
+        return first_found_uth_idx, found_uth_idx
 
     def find_uth_idx_or_deleted_end_linear(
         self,
         curr_ph_pos_idx: int,
         start_idx: int,
-    ) -> int:
+    ) -> tuple[int, int]:
         """Linear variant of `find_uth_idx_or_deleted_end_log_n`.
 
         `curr_ph_pos_idx` is exclusive, matching the log-n variant. `start_idx`
         is the mapping already resolved by `find_uth_idx_or_deleted_start` for
         the beginning of the same range.
+
+        Return:
+            tuple of first and last occurance of the uthmani idx to account
+            for deleted segments as we can have many deleted uthmani poses
         """
         self.init_uth_start(curr_ph_pos_idx)
 
         uth_start = self._uth_cursor
         prev_start, prev_end = self._prev_pos
 
+        first_found_uth_idx = -1
         found_uth_idx = -1
         for uth_idx in range(start_idx, self.__len__()):
             if uth_idx == uth_start:
@@ -526,13 +524,15 @@ class PhonetizerMappings:
                 and curr_ph_pos_idx <= end
                 or (start == end and curr_ph_pos_idx == start)
             ):
+                if found_uth_idx == -1:
+                    first_found_uth_idx = uth_idx
                 found_uth_idx = uth_idx
             elif start > curr_ph_pos_idx:
                 break
 
         if found_uth_idx == -1:
             raise ValueError("Can not find uth_idx")
-        return found_uth_idx
+        return first_found_uth_idx, found_uth_idx
 
     def update_ph_one_to_many(
         self, curr_ph_pos_start: int, new_ph_pos_start: int, N: int
@@ -612,19 +612,21 @@ class PhonetizerMappings:
             and self._prev_pos[0] <= curr_end < self._prev_pos[1]
         ):
             found_uth_end = self._uth_cursor
+            uth_end = self._uth_cursor
         else:
             if N < 5:
                 # Short ranges are cheaper to resolve with a forward scan from the
                 # already-known start mapping.
-                found_uth_end = self.find_uth_idx_or_deleted_end_linear(
+                found_uth_end, uth_end = self.find_uth_idx_or_deleted_end_linear(
                     curr_end,
                     found_uth_start,
                 )
             else:
-                found_uth_end = self.find_uth_idx_or_deleted_end_log_n(curr_end)
+                found_uth_end, uth_end = self.find_uth_idx_or_deleted_end_log_n(
+                    curr_end
+                )
 
         # skiping start as it was altered
-        uth_end = found_uth_end
         if found_uth_start == self._uth_cursor:
             uth_start = found_uth_start + 1
         else:
@@ -666,7 +668,7 @@ class PhonetizerMappings:
             curr_ph_pos_start, curr_ph_pos_start + N, new_ph_pos_start
         )
         uth_start = self.find_uth_idx_or_deleted_start(curr_ph_pos_start)
-        uth_end = self.find_uth_idx_or_deleted_end_linear(
+        found_uth_end, uth_end = self.find_uth_idx_or_deleted_end_linear(
             curr_ph_pos_start + N,
             uth_start,
         )
@@ -697,7 +699,7 @@ class PhonetizerMappings:
             self._prev_pos = prev_pos
 
         # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
-        return uth_start, uth_end + 1
+        return uth_start, found_uth_end + 1
 
     def insert_tajweed_rule_part(
         self,
@@ -1365,7 +1367,7 @@ class QuranREWithMapping:
 
             keep_num = match.start() - in_pos
             # shifting mappings
-            mappings.shift(in_pos, out_pos, keep_num)
+            uth_start, uth_end = mappings.shift(in_pos, out_pos, keep_num)
 
             in_pos = match.start()
             out_pos += keep_num
@@ -1419,6 +1421,11 @@ class QuranREWithMapping:
                         raise MappedTagPrasingCardinalityError(
                             f"Not supporting many to many or many to one mapping you want to map: `{tag_pat_text}` to `{tag_rep_text}` corresponds to tag: `{m_tag}`"
                         )
+                elif m_tag.rep_parts == [] and tag_pat_len == 0:
+                    # the tag_pat_len for regs that are zero lenght like `z?`
+                    # Deletion
+                    tag_rep_text = ""
+                    uth_start = uth_end
                 elif m_tag.rep_parts == [] and tag_pat_len > 0:
                     # the tag_pat_len for regs that are zero lenght like `z?`
                     # Deletion
@@ -1489,7 +1496,7 @@ class QuranREWithMapping:
         pos = 0
         for match in self.re_pat.finditer(text):
             keep_num = match.start() - pos
-            mappings.shift(pos, pos, keep_num)
+            uth_start, uth_end = mappings.shift(pos, pos, keep_num)
             pos = match.start()
             for m_tag in self.mapped_tags:
                 # pattern exist not deleted
@@ -1500,7 +1507,10 @@ class QuranREWithMapping:
                 tag_pat_text = tag_mat.group()
                 tag_pat_len = len(tag_pat_text)
 
-                uth_start, uth_end = mappings.shift(pos, pos, tag_pat_len)
+                if tag_pat_len == 0:
+                    uth_start = uth_end
+                else:
+                    uth_start, uth_end = mappings.shift(pos, pos, tag_pat_len)
 
                 if m_tag.tag_tp in {"TAJWEED", "TAJWEED_DEP"}:
                     mappings.insert_tajweed_rule_part(
