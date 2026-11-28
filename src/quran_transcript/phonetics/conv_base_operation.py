@@ -1,4 +1,3 @@
-import pprint
 import re
 from bisect import bisect_left
 from collections.abc import Callable, Iterator
@@ -625,17 +624,6 @@ class PhonetizerMappings:
                 found_uth_end, uth_end = self.find_uth_idx_or_deleted_end_log_n(
                     curr_end
                 )
-
-        print(
-            "ph, N",
-            curr_ph_pos_start,
-            N,
-            "uth start",
-            found_uth_start,
-            "end",
-            found_uth_end,
-            uth_end,
-        )
 
         # skiping start as it was altered
         if found_uth_start == self._uth_cursor:
