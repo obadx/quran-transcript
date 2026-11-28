@@ -1,5 +1,5 @@
 from abc import ABC
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from enum import IntEnum, auto
 from typing import Literal, TypeAlias
 
@@ -52,6 +52,7 @@ class TajweedRuleType(IntEnum):
     QALQALAH = auto()
 
     HAMZAT_WASL_DELETE = auto()
+    HAMZAT_WASL_INSERT = auto()
     KASR_NOUNS_HAMZAT_WASL = auto()
     KASR_VERB_HAMZAT_WASL = auto()
     DAM_VERB_HAMZAT_WASL = auto()
@@ -74,37 +75,27 @@ class TajweedRuleMetadata:
 
     pivot: tuple[int, int]
     deps: list[tuple[int, int]]
+    uth_pivot: tuple[int, int]
+    uth_deps: list[tuple[int, int]]
     tag: str
     rule_type: TajweedRuleType
-    uth_pivot: tuple[int, int] = (-1, -1)
-    uth_deps: list[tuple[int, int]] = field(default_factory=list)
     golden_len: float = -1
 
-    def update_pivot_start(self, x: int) -> None:
-        self.pivot = (x, self.pivot[1])
+    def update_pivot_start(self, ph: int, uth: int) -> None:
+        self.pivot = (ph, self.pivot[1])
+        self.uth_pivot = (uth, self.uth_pivot[1])
 
-    def update_pivot_end(self, x: int) -> None:
-        self.pivot = (self.pivot[0], x)
+    def update_pivot_end(self, ph: int, uth: int) -> None:
+        self.pivot = (self.pivot[0], ph)
+        self.uth_pivot = (self.uth_pivot[0], uth)
 
-    def update_dep_start(self, dep_idx, x: int) -> None:
-        self.deps[dep_idx] = (x, self.deps[dep_idx][1])
+    def update_dep_start(self, dep_idx, ph: int, uth: int) -> None:
+        self.deps[dep_idx] = (ph, self.deps[dep_idx][1])
+        self.uth_deps[dep_idx] = (uth, self.uth_deps[dep_idx][1])
 
-    def update_dep_end(self, dep_idx, x: int) -> None:
-        self.deps[dep_idx] = (self.deps[dep_idx][0], x)
-
-    def fill_uth(self, ph_to_uth: list[int]) -> None:
-        """thie method is expected be called after finishing all operations
-        it fills the uth_pivot and uth_deps"""
-
-        # TODO: check delete ids
-        # self.uth_pivot = _ph_span_to_uth(ph_to_uth, *self.pivot)
-        self.uth_pivot = _ph_span_to_uth(ph_to_uth, *self.pivot)
-        uth_deps = []
-        for ph_start, ph_end in self.deps:
-            # TODO: check delete ids
-            # uth_deps.append(_ph_span_to_uth(ph_to_uth, ph_start, ph_end))
-            uth_deps.append(_ph_span_to_uth(ph_to_uth, ph_start, ph_end))
-        self.uth_deps = uth_deps
+    def update_dep_end(self, dep_idx, ph: int, uth: int) -> None:
+        self.deps[dep_idx] = (self.deps[dep_idx][0], ph)
+        self.uth_deps[dep_idx] = (self.uth_deps[dep_idx][0], uth)
 
     def set_golden_len(self, val: float) -> None:
         self.golden_len = val
@@ -571,7 +562,7 @@ class IzharRule(DescriptiveTajweedRule):
 
 
 @dataclass
-class KasrTanweenIltiqaaSakenaynRule(TajweedRule):
+class KasrTanweenIltiqaaSakenaynRule(DescriptiveTajweedRule):
     name: MultiLangText = MultiLangText(
         ar="كسر التنوين لالتقاء الساكنين",
         en="Kasr Tanween for Iltiqaa Sakenayn",
@@ -581,7 +572,6 @@ class KasrTanweenIltiqaaSakenaynRule(TajweedRule):
         en="",
     )
     rule_type: TajweedRuleType = TajweedRuleType.KASR_TANWEEN_ILTIQAA_SAKENAYN
-    correctness: CorrectnessType = "match"
 
 
 @dataclass
@@ -636,6 +626,19 @@ class HamzatWaslDeleteRule(DescriptiveTajweedRule):
         en="",
     )
     rule_type: TajweedRuleType = TajweedRuleType.HAMZAT_WASL_DELETE
+
+
+@dataclass
+class HamzatWaslInsertRule(DescriptiveTajweedRule):
+    name: MultiLangText = MultiLangText(
+        ar="إثبات همزة الوصل",
+        en="Ithbat Hamazt Alwasl",
+    )
+    description: MultiLangText = MultiLangText(
+        ar="",
+        en="",
+    )
+    rule_type: TajweedRuleType = TajweedRuleType.HAMZAT_WASL_INSERT
 
 
 @dataclass
@@ -750,6 +753,7 @@ TAJ_TYPE_TO_RULE = {
     TajweedRuleType.TASHEEL: TasheelRule(),
     TajweedRuleType.QALQALAH: QalqalahRule(),
     TajweedRuleType.HAMZAT_WASL_DELETE: HamzatWaslDeleteRule(),
+    TajweedRuleType.HAMZAT_WASL_INSERT: HamzatWaslInsertRule(),
     TajweedRuleType.KASR_NOUNS_HAMZAT_WASL: KasrNounsHamzatWaslRule(),
     TajweedRuleType.KASR_VERB_HAMZAT_WASL: KasrVerbHamzatWaslRule(),
     TajweedRuleType.DAM_VERB_HAMZAT_WASL: DamVerbHamzatWaslRule(),
@@ -774,7 +778,6 @@ def get_full_taj_rule_type(
     The metadata is copied before ``fill_uth`` so callers can reuse the raw
     metadata safely.
     """
-    taj_rule_meta.fill_uth(ph_to_uth)
     taj_rule = TAJ_TYPE_TO_RULE[taj_rule_meta.rule_type]
 
     if taj_rule.correctness == "count":

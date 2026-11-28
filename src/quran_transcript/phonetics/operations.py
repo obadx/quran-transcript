@@ -358,7 +358,7 @@ class RemoveSkoonMostadeer(ConversionOperation):
     regs: list[QuranREWithMapping] = field(
         default_factory=lambda: [
             QuranREWithMapping(
-                f"M:.<T:{uth.skoon_mostadeer}>",
+                f"M:<T:.{uth.skoon_mostadeer}>",
                 r"",
                 TajweedRuleType.SKOON_MOSTADEER_DELETE,
             ),
@@ -575,7 +575,7 @@ class PrepareGhonnaIdghamIqlab(ConversionOperation):
         default_factory=lambda: [
             # الميم المدغمة
             QuranREWithMapping(
-                f"M:<T:{uth.meem}>{uth.space}?<D0:{uth.meem}{uth.shadda}>",
+                f"M:<D0:{uth.meem}>{uth.space}?<T:{uth.meem}{uth.shadda}>",
                 None,
                 TajweedRuleType.IDGHAM_MEEM,
             ),
@@ -600,37 +600,37 @@ class PrepareGhonnaIdghamIqlab(ConversionOperation):
             ),
             # تنوين الفتح المقبل ميمام
             QuranREWithMapping(
-                f"M:<T:{uth.tanween_fath}>.<r:({uth.space})><D0:({uth.baa})>",
-                f"<T:{uth.fatha}{uth.meem}><r:\\1><D0:\\2>",
+                f"M:<D0:{uth.tanween_fath}><T:.><r:({uth.space})><D1:({uth.baa})>",
+                f"<D0:{uth.fatha}><T:{uth.meem}><r:\\1><D1:\\2>",
                 TajweedRuleType.IQLAB_NOON,
             ),
             #  فك تنوين الضم المقلب
             QuranREWithMapping(
-                f"M:<T:{uth.tanween_dam}>.<r:({uth.space})><D0:({uth.baa})>",
-                f"<T:{uth.dama}{uth.meem}><r:\\1><D0:\\2>",
+                f"M:<D0:{uth.tanween_dam}><T:.><r:({uth.space})><D1:({uth.baa})>",
+                f"<D0:{uth.dama}><T:{uth.meem}><r:\\1><D1:\\2>",
                 TajweedRuleType.IQLAB_NOON,
             ),
             #  فك تنوين الكسر المقلب ميما
             QuranREWithMapping(
-                f"M:<T:{uth.tanween_kasr}>.<r:({uth.space})><D0:({uth.baa})>",
-                f"<T:{uth.kasra}{uth.meem}><r:\\1><D0:\\2>",
+                f"M:<D0:{uth.tanween_kasr}><T:.><r:({uth.space})><D1:({uth.baa})>",
+                f"<D0:{uth.kasra}><T:{uth.meem}><r:\\1><D1:\\2>",
                 TajweedRuleType.IQLAB_NOON,
             ),
             # ----------------------------------------------------
             # فك التنوين المدغم
             QuranREWithMapping(
-                f"M:<T:{uth.tanween_fath}>.<D0:({uth.space}[{uth.noon_ikhfaa_group}{uth.noon_idgham_group}])>",
-                f"<T:{uth.fatha}{uth.noon}><D0:\\1>",
+                f"M:<D0:{uth.tanween_fath}><T:.><D1:({uth.space}[{uth.noon_ikhfaa_group}{uth.noon_idgham_group}])>",
+                f"<D0:{uth.fatha}><T:{uth.noon}><D1:\\1>",
                 None,
             ),
             QuranREWithMapping(
-                f"M:<T:{uth.tanween_dam}>.<D0:({uth.space}[{uth.noon_ikhfaa_group}{uth.noon_idgham_group}])>",
-                f"<T:{uth.dama}{uth.noon}><D0:\\1>",
+                f"M:<D0:{uth.tanween_dam}><T:.><D1:({uth.space}[{uth.noon_ikhfaa_group}{uth.noon_idgham_group}])>",
+                f"<D0:{uth.dama}><T:{uth.noon}><D1:\\1>",
                 None,
             ),
             QuranREWithMapping(
-                f"M:<T:{uth.tanween_kasr}>.<D0:({uth.space}[{uth.noon_ikhfaa_group}{uth.noon_idgham_group}])>",
-                f"<T:{uth.kasra}{uth.noon}><D0:\\1>",
+                f"M:<D0:{uth.tanween_kasr}><T:.><D1:({uth.space}[{uth.noon_ikhfaa_group}{uth.noon_idgham_group}])>",
+                f"<D0:{uth.kasra}><T:{uth.noon}><D1:\\1>",
                 None,
             ),
             # ----------------------------------------------------
@@ -651,15 +651,9 @@ class PrepareGhonnaIdghamIqlab(ConversionOperation):
                 None,
             ),
             # ----------------------------------------------------
-            # النون  والتنوين المظهرة
-            QuranREWithMapping(
-                f"M:<T:{uth.noon}{uth.ras_haaa}>{uth.space}?<D0:.>",
-                None,
-                TajweedRuleType.IZHAR_NOON,
-            ),
             # التنوين التنوين المدغمة
             QuranREWithMapping(
-                f"M:<T:{uth.noon}>{uth.space}<D0:[{uth.yaa}{uth.noon}{uth.meem}{uth.waw}]>",
+                f"M:<D0:{uth.noon}>{uth.space}<T:[{uth.yaa}{uth.noon}{uth.meem}{uth.waw}]>",
                 None,
                 TajweedRuleType.IDGHAM_GONNAH_NOON,
             ),
@@ -689,16 +683,37 @@ class PrepareGhonnaIdghamIqlab(ConversionOperation):
                 f"M:<D0:[{uth.pure_letters_without_yaa_and_waw_group}]>{uth.space}?<T:([{uth.pure_letters_group}]{uth.shadda})>",
                 r"<T:\1>",
                 TajweedRuleType.IDGHAM_KAMEL,
+                insert_taj_cond=lambda rules, _: all(
+                    r not in rules
+                    for r in (
+                        TajweedRuleType.IDGHAM_GONNAH_NOON,
+                        TajweedRuleType.IDGHAM_MEEM,
+                    )
+                ),
             ),
             QuranREWithMapping(
                 f"M:<r:([{uth.fatha}{uth.dama}])><D0:{uth.yaa}>{uth.space}?<T:([{uth.pure_letters_group}]{uth.shadda})>",
                 r"<r:\1><T:\2>",
                 TajweedRuleType.IDGHAM_KAMEL,
+                insert_taj_cond=lambda rules, _: all(
+                    r not in rules
+                    for r in (
+                        TajweedRuleType.IDGHAM_GONNAH_NOON,
+                        TajweedRuleType.IDGHAM_MEEM,
+                    )
+                ),
             ),
             QuranREWithMapping(
                 f"M:<r:([{uth.fatha}{uth.kasra}])><D0:{uth.waw}>{uth.space}?<T:([{uth.pure_letters_group}]{uth.shadda})>",
                 r"<r:\1><T:\2>",
                 TajweedRuleType.IDGHAM_KAMEL,
+                insert_taj_cond=lambda rules, _: all(
+                    r not in rules
+                    for r in (
+                        TajweedRuleType.IDGHAM_GONNAH_NOON,
+                        TajweedRuleType.IDGHAM_MEEM,
+                    )
+                ),
             ),
             # QuranREWithMapping(
             #     f"M:<T:(?:([{uth.fatha}{uth.dama}]){uth.yaa}|([{uth.fatha}{uth.kasra}]){uth.waw}|[{uth.pure_letters_without_yaa_and_waw_group}])>{uth.space}?<D0:([{uth.pure_letters_group}]{uth.shadda})>",
@@ -706,6 +721,19 @@ class PrepareGhonnaIdghamIqlab(ConversionOperation):
             #     # IdghamKamel(),
             #     None,
             # ),
+            # ----------------------------------------------------
+            # النون  والتنوين المظهرة
+            # excluding كسر  التنوين
+            QuranREWithMapping(
+                f"M:<T:{uth.noon}{uth.ras_haaa}><D0:[^{uth.space}]>",
+                None,
+                TajweedRuleType.IZHAR_NOON,
+            ),
+            QuranREWithMapping(
+                f"M:<T:{uth.noon}{uth.ras_haaa}>{uth.space}<D0:.[^{uth.ras_haaa}{uth.shadda}]>",
+                None,
+                TajweedRuleType.IZHAR_NOON,
+            ),
         ]
     )
 
@@ -722,8 +750,8 @@ class IltiqaaAlsaknan(ConversionOperation):
         default_factory=lambda: [
             # كسر التنوين
             QuranREWithMapping(
-                f"M:<T:({uth.noon})>{uth.ras_haaa}<D0:({uth.space}.[{uth.ras_haaa}{uth.shadda}])>",
-                f"<T:\\1{uth.kasra}><D0:\\2>",
+                f"M:<T:({uth.noon})><D0:{uth.ras_haaa}><D1:({uth.space}.[{uth.ras_haaa}{uth.shadda}])>",
+                f"<T:\\1{uth.kasra}><D1:\\2>",
                 TajweedRuleType.KASR_TANWEEN_ILTIQAA_SAKENAYN,
             ),
             # حذف حرف المد الأول لاتقاء الساعكنان
@@ -781,7 +809,7 @@ class Ghonna(ConversionOperation):
 
         # إدغام النون في الياء و الواو
         self.idgham_yaa_waw_reg = QuranREWithMapping(
-            f"M:<T:{uth.noon}>{uth.space}([{uth.yaa}{uth.waw}])",
+            f"M:{uth.noon}{uth.space}<T:([{uth.yaa}{uth.waw}])>",
             r"<T:" + r"\1" * (self.idgham_yaa_waw_len + 1) + r">",
             None,
         )
@@ -1030,7 +1058,10 @@ class Madd(ConversionOperation):
         self.leen_regs = {
             length: QuranREWithMapping(
                 f"M:<D0:({uth.fatha})><T:([{uth.yaa}{uth.waw}])><D1:({uth.ras_haaa}?[^{uth.shadda}]{uth.ras_haaa}?$)>",
-                f"<D0:\\1><T:{(length - 1) * '\\2'}><D1:\\3>",
+                # NOTE: kept as concatenation (not an f-string) because a
+                # backslash inside an f-string expression needs Python >= 3.12
+                # while this package supports 3.10+.
+                "<D0:\\1><T:" + (length - 1) * "\\2" + "><D1:\\3>",
                 TajweedRuleType.LEEN_MADD,
             )
             for length in get_moshaf_literal_values("madd_alleen_len")

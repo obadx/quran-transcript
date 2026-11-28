@@ -30,6 +30,21 @@ def render_mappings(in_text: str, out_text: str, out_mappings: PhonetizerMapping
             print("No Tajweed Rules")
         print("-" * 40)
 
+    if ph_taj_rules[out_mappings[-1].pos[1]]:
+        print(f"IN_IDX: `{len(in_text)}, Last Exclusive Index")
+        print("Tajweed Rules:")
+        for taj in ph_taj_rules[out_mappings[-1].pos[1]]:
+            print(taj)
+
+    print("#" * 30)
+    print("All rules")
+    for ph_idx, rules in enumerate(out_mappings.ph_to_taj_rule_metas):
+        if rules:
+            print("PH", ph_idx)
+            for rule in rules:
+                print(rule)
+        print("-" * 30)
+
 
 def run_case(
     in_text: str,
@@ -51,6 +66,7 @@ def run_case(
         in_text,
         mappings,
     )
+    print("Done First Operation ->>>>>>>>>>>>>>>>>>>>>")
     check_mapping_continuty(mappings)
     print(f"in  pat: `{pat}`")
     print(f"in  rep: `{rep}`")
@@ -63,6 +79,7 @@ def run_case(
             None,
             after_first_taj_rule_for_pat,
         ).insert_tajweed(mid_text, mappings)
+        print("Done First Operation ->>>>>>>>>>>>>>>>>>>>>")
 
     if mid_pat is not None:
         out_text, out_mappings = QuranREWithMapping(
@@ -131,8 +148,12 @@ if __name__ == "__main__":
     # # More than one group
     # run_case("a123", r"M:<x:(a)><r:(\d+)>", r"<x:\1><r:\2>")
 
-    # # zero width char in between
-    # run_case("abc", r"M:<x:ab>c?<y:($)>", r"<x:AB><y:\1>")
+    # # # zero width char in between
+    # run_case(
+    #     "abc",
+    #     r"M:<x:ab>c?<y:($)>",
+    #     r"<x:AB><y:\1>",
+    # )
 
     # # zero width char in between
     # run_case("ab", r"M:<x:ab>c?<y:($)>", r"<x:AB><y:\1>")
@@ -588,11 +609,111 @@ if __name__ == "__main__":
     #     r"<T:ab>",
     # )
 
-    # buggy case
+    # run_case(
+    #     "n ab",
+    #     r"M:<x:a><y:b>",
+    #     r"<x:AAAA ><y:sBBBB>",
+    #     r"M:<T:A>\s?<y:sB>",
+    #     r"<y:sB>",
+    # )
+
+    # # bugy case
+    # run_case(
+    #     "a b m",
+    #     r"M:<T:m>",
+    #     r"<T:m>",
+    #     mid_pat=r"M:<T:([am])>",
+    #     mid_rep=r"<T:\1\1\1>",
+    #     first_taj_rule=TajweedRuleType.NORMAL_MADD,
+    # )
+
+    # # insert_taj_cond must find a rule that moved into new_map
+    # run_case(
+    #     "aZb",
+    #     r"M:<T:b>",
+    #     r"<T:b>",
+    #     mid_pat=r"M:Z<T:b>",
+    #     mid_rep=r"<T:b>",
+    #     first_taj_rule=TajweedRuleType.LAZIM_MADD,
+    #     mid_taj_rule=TajweedRuleType.NORMAL_MADD,
+    #     mid_insert_taj_cond=lambda rules, _: TajweedRuleType.LAZIM_MADD not in rules,
+    # )
+
+    # # insert tajweed rule with zero width tag
+    # run_case(
+    #     "abab",
+    #     r"M:<x:ab>",
+    #     r"<x:ab>",
+    #     first_taj_rule_pat=r"M:<D0:c?><T:ab>",
+    #     after_first_taj_rule_for_pat=TajweedRuleType.NORMAL_MADD,
+    # )
+
+    # run_case(
+    #     "abcdef",
+    #     r"M:<x:ab>",
+    #     r"<x:ab>",
+    #     first_taj_rule_pat=r"M:<T:($)>",
+    #     after_first_taj_rule_for_pat=TajweedRuleType.NORMAL_MADD,
+    # )
+
+    # run_case(
+    #     "abab",
+    #     r"M:<D0:c?><T:ab>",
+    #     r"<T:AB>",
+    #     first_taj_rule=TajweedRuleType.NORMAL_MADD,
+    # )
+
+    # # 1. Adjacent zero-width tag after a deleted tail
+    # # Expected: second rule uth_deps = [(4, 4)]
+    # # Current:  second rule uth_deps = [(6, 6)]
+    # run_case(
+    #     "abcdef",
+    #     r"M:<x:ef>",
+    #     r"",
+    #     first_taj_rule_pat=r"M:<T:..><D0:x?>",
+    #     after_first_taj_rule_for_pat=TajweedRuleType.NORMAL_MADD,
+    # )
+
+    # # 2. Zero-width tag inside an expanded mapping
+    # # First operation: a -> AAAA on "za" gives "zAAAA"
+    # # Then Ax?A matches at ph 1..3 and 3..5, with zero-width T at ph 2 and 4.
+    # # Expected: uth_pivot = (1, 1) for both
+    # # Current:  uth_pivot = (2, 2) for both
+    # run_case(
+    #     "za",
+    #     r"M:<x:a>",
+    #     r"<x:AAAA>",
+    #     first_taj_rule_pat=r"M:<x:A><T:x?><y:A>",
+    #     after_first_taj_rule_for_pat=TajweedRuleType.NORMAL_MADD,
+    # )
+
+    # # 1. Zero-width inside an expanded mapping, index 1
+    # run_case(
+    #     "za",
+    #     r"M:<x:a>",
+    #     r"<x:AAAA>",
+    #     mid_pat=r"M:<x:A><T:x?><y:A>",
+    #     mid_rep=r"<x:A><y:A>",
+    #     mid_taj_rule=TajweedRuleType.NORMAL_MADD,
+    # )
+
+    # # 2. Zero-width inside an expanded mapping, index 0
+    # run_case(
+    #     "a",
+    #     r"M:<x:a>",
+    #     r"<x:AAAA>",
+    #     r"M:<x:A><T:x?><y:A>",
+    #     r"<x:A><y:A>",
+    #     mid_taj_rule=TajweedRuleType.NORMAL_MADD,
+    # )
+
+    # BUG: but I'm stafified with the current behabiour
+    # 3. Zero-width at match start inside an expanded mapping
     run_case(
-        "n ab",
-        r"M:<x:a><y:b>",
-        r"<x:AAAA ><y:sBBBB>",
-        r"M:<T:A>\s?<y:sB>",
-        r"<y:sB>",
+        "za",
+        r"M:<x:a>",
+        r"<x:AAAA>",
+        r"M:<T:x?><x:A><y:A>",
+        r"<x:A><y:A>",
+        mid_taj_rule=TajweedRuleType.NORMAL_MADD,
     )

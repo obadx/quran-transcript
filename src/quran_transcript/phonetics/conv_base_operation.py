@@ -142,6 +142,7 @@ class TajweedRulePart:
     taj_type: TajweedRuleType
     tag: str
     ph_idx: int
+    uth_idx: int
     dep_idx: int
     num_deps: int
 
@@ -201,17 +202,15 @@ class TajweedRulePartContainer:
         self, old_ph_pos_start, new_ph_pos_start: int
     ) -> list[TajweedRuleType]:
         L = []
-        if old_ph_pos_start not in self.old_map:
-            return L
-        for part in self.old_map[old_ph_pos_start]:
-            if part.part_type == "PIVOT_START":
-                L.append(part.taj_type)
+        if old_ph_pos_start in self.old_map:
+            for part in self.old_map[old_ph_pos_start]:
+                if part.part_type == "PIVOT_START":
+                    L.append(part.taj_type)
 
-        if new_ph_pos_start not in self.new_map:
-            return L
-        for part in self.new_map[new_ph_pos_start]:
-            if part.part_type == "PIVOT_START":
-                L.append(part.taj_type)
+        if new_ph_pos_start in self.new_map:
+            for part in self.new_map[new_ph_pos_start]:
+                if part.part_type == "PIVOT_START":
+                    L.append(part.taj_type)
 
         return L
 
@@ -225,8 +224,11 @@ class TajweedRulePartContainer:
         if shift_val == 0 or not self.old_map:
             return
 
+        # For large shifting operations old_start: old_end ~1000 we only have
+        # two log(num_parts) operation; num_parts are about ~512 for worst case
+        # So this is near constat. This was a replacemtn for linear look up in the
+        # old map
         keys = self._old_keys
-        # avoid recomputing self._old_keys at finalize
         i = bisect_left(keys, old_start)
         j = bisect_left(keys, old_end)
         if i == j:
@@ -251,8 +253,10 @@ class TajweedRulePartContainer:
         if old_end - 1 == new_idx or not self.old_map:
             return
 
+        # For large shifting operations old_start: old_end ~1000 we only have
+        # two log(num_parts) operation; num_parts are about ~512 for worst case
+        # So this is near constat. This was a replacemtn for linear look up in the
         keys = self._old_keys
-        # avoid recomputing self._old_keys at finalize
         i = bisect_left(keys, old_start)
         j = bisect_left(keys, old_end)
         if i == j:
@@ -295,7 +299,7 @@ class PhonetizerMappings:
 
     def __post_init__(self):
         self._prev_pos: tuple[int, int] = (-1, -1)
-        self._uth_start: int = -1
+        self._uth_cursor: int = -1
         self._taj_to_id = {}
         self._taj_parts = TajweedRulePartContainer()
         self._taj_to_first_to_watch: dict[str, Literal["TAJ", "DEP"]] = {}
@@ -361,7 +365,7 @@ class PhonetizerMappings:
             mapping_pos.end += delta
 
     def reset(self):
-        self._uth_start = -1
+        self._uth_cursor = -1
         self._prev_pos = (-1, -1)
         self._taj_to_id = {}
         self._taj_to_first_to_watch = {}
@@ -375,34 +379,25 @@ class PhonetizerMappings:
         return cls(uth_to_ph=uth_to_ph)
 
     def init_uth_start(self, ph_pos_idx: int) -> None:
-        if self._uth_start != -1:
+        if self._uth_cursor != -1:
             return
-        lo, hi = 0, len(self.uth_to_ph) - 1
-        found_uth_idx = -1
-        while lo <= hi:
-            mid = (lo + hi) // 2
-            start, end = self.uth_to_ph[mid].pos
-            if ph_pos_idx < start:
-                hi = mid - 1
-            elif ph_pos_idx >= end:
-                lo = mid + 1
-            else:
-                found_uth_idx = mid
-                break
-        if found_uth_idx == -1:
-            raise ValueError("Can not find uth_idx at first time")
 
-        self._uth_start = found_uth_idx
-        self._prev_pos = self.uth_to_ph[found_uth_idx].pos
+        for uth_idx in range(self.__len__()):
+            start, end = self.uth_to_ph[uth_idx].pos
+            if ph_pos_idx >= start and ph_pos_idx < end:
+                self._uth_cursor = uth_idx
+                self._prev_pos = (start, end)
+                return
+        raise ValueError("Can not find uth_idx at the start")
 
     def _is_uth_start_altered(self) -> bool:
-        return self.uth_to_ph[self._uth_start].pos != self._prev_pos
+        return self.uth_to_ph[self._uth_cursor].pos != self._prev_pos
 
     def find_uth_idx(self, curr_ph_pos_idx: int) -> int:
         self.init_uth_start(curr_ph_pos_idx)
 
-        for uth_idx in range(self._uth_start, len(self.uth_to_ph)):
-            if uth_idx == self._uth_start and self._is_uth_start_altered():
+        for uth_idx in range(self._uth_cursor, len(self.uth_to_ph)):
+            if uth_idx == self._uth_cursor and self._is_uth_start_altered():
                 start, end = self._prev_pos
             else:
                 start, end = self.uth_to_ph[uth_idx].pos
@@ -411,43 +406,53 @@ class PhonetizerMappings:
                 return uth_idx
         raise ValueError("Can not find uth_idx")
 
-    def find_uth_idx_or_deleted_start(self, curr_ph_pos_idx: int) -> int:
+    def find_uth_idx_or_deleted_start(
+        self,
+        curr_ph_pos_idx: int,
+        include_end: bool = False,
+    ) -> int:
         self.init_uth_start(curr_ph_pos_idx)
 
-        for uth_idx in range(self._uth_start, len(self.uth_to_ph)):
-            if uth_idx == self._uth_start and self._is_uth_start_altered():
+        for uth_idx in range(self._uth_cursor, len(self.uth_to_ph)):
+            if uth_idx == self._uth_cursor and self._is_uth_start_altered():
                 start, end = self._prev_pos
             else:
                 start, end = self.uth_to_ph[uth_idx].pos
 
-            if curr_ph_pos_idx >= start and curr_ph_pos_idx <= end:
+            if (
+                (end > curr_ph_pos_idx >= start)
+                or (curr_ph_pos_idx == start == end)
+                or (include_end and curr_ph_pos_idx == end)
+            ):
                 return uth_idx
         raise ValueError("Can not find uth_idx")
 
-    def find_uth_idx_or_deleted_end_log_n(self, curr_ph_pos_idx: int) -> int:
-        """curr_ph_pos_idx: is exclusive"""
+    def find_uth_idx_or_deleted_end_log_n(
+        self, curr_ph_pos_idx: int
+    ) -> tuple[int, int]:
+        """curr_ph_pos_idx: is exclusive
+
+        Return:
+            tuple of first and last occurance of the uthmani idx to account
+            for deleted segments as we can have many deleted uthmani poses
+        """
         self.init_uth_start(curr_ph_pos_idx)
 
         uth_to_ph = self.uth_to_ph
-        uth_start = self._uth_start
+        uth_start = self._uth_cursor
         prev_start, prev_end = self._prev_pos
 
         lo = uth_start
         hi = len(uth_to_ph) - 1
         found_uth_idx = -1
+        first_found_uth_idx = -1
         while lo <= hi:
             mid = (lo + hi) // 2
 
             if mid == uth_start:
                 start, end = prev_start, prev_end
             else:
-                mapping = uth_to_ph[mid]
-                block = mapping._block
-                if block is None:
-                    start, end = mapping.start, mapping.end
-                else:
-                    delta = block.delta
-                    start, end = mapping.start + delta, mapping.end + delta
+                start, end = uth_to_ph[mid].pos
 
             if curr_ph_pos_idx < start or (curr_ph_pos_idx == start and start != end):
                 hi = mid - 1
@@ -459,18 +464,14 @@ class PhonetizerMappings:
         if found_uth_idx == -1:
             raise ValueError("Can not find uth_idx at first time")
 
+        first_found_uth_idx = found_uth_idx
+
         # Checking we have the most last end
         for uth_idx in range(found_uth_idx, len(uth_to_ph)):
             if uth_idx == uth_start:
                 start, end = prev_start, prev_end
             else:
-                mapping = uth_to_ph[uth_idx]
-                block = mapping._block
-                if block is None:
-                    start, end = mapping.start, mapping.end
-                else:
-                    delta = block.delta
-                    start, end = mapping.start + delta, mapping.end + delta
+                start, end = uth_to_ph[uth_idx].pos
 
             if (
                 curr_ph_pos_idx > start
@@ -481,31 +482,35 @@ class PhonetizerMappings:
             elif start > curr_ph_pos_idx:
                 break
 
-        return found_uth_idx
+        return first_found_uth_idx, found_uth_idx
 
     def find_uth_idx_or_deleted_end_linear(
-        self, curr_ph_pos_idx: int, start_idx: int | None = None
-    ) -> int:
+        self,
+        curr_ph_pos_idx: int,
+        start_idx: int,
+    ) -> tuple[int, int]:
         """Linear variant of `find_uth_idx_or_deleted_end_log_n`.
 
         `curr_ph_pos_idx` is exclusive, matching the log-n variant. `start_idx`
-        may be passed when the caller already resolved the start mapping with
-        `find_uth_idx_or_deleted_start`.
+        is the mapping already resolved by `find_uth_idx_or_deleted_start` for
+        the beginning of the same range.
+
+        Return:
+            tuple of first and last occurance of the uthmani idx to account
+            for deleted segments as we can have many deleted uthmani poses
         """
         self.init_uth_start(curr_ph_pos_idx)
 
-        uth_to_ph = self.uth_to_ph
-        uth_start = self._uth_start
+        uth_start = self._uth_cursor
         prev_start, prev_end = self._prev_pos
-        if start_idx is None:
-            start_idx = uth_start
 
+        first_found_uth_idx = -1
         found_uth_idx = -1
-        for uth_idx in range(start_idx, len(uth_to_ph)):
+        for uth_idx in range(start_idx, self.__len__()):
             if uth_idx == uth_start:
                 start, end = prev_start, prev_end
             else:
-                mapping = uth_to_ph[uth_idx]
+                mapping = self.uth_to_ph[uth_idx]
                 block = mapping._block
                 if block is None:
                     start, end = mapping.start, mapping.end
@@ -518,32 +523,48 @@ class PhonetizerMappings:
                 and curr_ph_pos_idx <= end
                 or (start == end and curr_ph_pos_idx == start)
             ):
+                if found_uth_idx == -1:
+                    first_found_uth_idx = uth_idx
                 found_uth_idx = uth_idx
             elif start > curr_ph_pos_idx:
                 break
 
         if found_uth_idx == -1:
             raise ValueError("Can not find uth_idx")
-        return found_uth_idx
+        return first_found_uth_idx, found_uth_idx
 
     def update_ph_one_to_many(
         self, curr_ph_pos_start: int, new_ph_pos_start: int, N: int
-    ) -> None:
-        """Update one to many relation ship"""
+    ) -> tuple[int, int]:
+        """Update one to many relation ship
+
+        Returns:
+            (uthmani start, uthmani end)
+        """
+
+        # Shifting Tajweed Rules at curr_ph_pos_start for the tajweed rule parts
+        # As the last shift (if we have shift occured before) end at the index before it
+        # (curr_ph_pos_start - 1)
+        self._taj_parts.shift(
+            curr_ph_pos_start,
+            curr_ph_pos_start + 1,
+            new_ph_pos_start - curr_ph_pos_start,
+        )
+
         # update uth_to_ph
         uth_idx = self.find_uth_idx(curr_ph_pos_start)
-        if uth_idx == self._uth_start:
+        if uth_idx == self._uth_cursor:
             # This implies two cases:
             # 1. That the one to many update is the first change to the mappings
             # 2. Or is altered (chages happends before)
             start = self.uth_to_ph[uth_idx].pos[0]
             old_span = self.uth_to_ph[uth_idx].pos[1] - self.uth_to_ph[uth_idx].pos[0]
 
-        elif uth_idx > self._uth_start:
+        elif uth_idx > self._uth_cursor:
             # This implies a shift has occured in ids before uth_idx
 
             # Moving the _uth_start
-            self._uth_start = uth_idx
+            self._uth_cursor = uth_idx
             self._prev_pos = self.uth_to_ph[uth_idx].pos
 
             start = self.uth_to_ph[uth_idx - 1].pos[1]
@@ -556,15 +577,21 @@ class PhonetizerMappings:
             start + old_span + N - 1,
         )
         # Shifting rest of items (as a delete might occur after the one to many)
-        if self._uth_start < len(self.uth_to_ph) - 1:
+        if self._uth_cursor < len(self.uth_to_ph) - 1:
             self.shift(curr_ph_pos_start + 1, new_ph_pos_start + N, 0)
+
+        return (uth_idx, uth_idx + 1)
 
     def shift(
         self,
         curr_ph_pos_start: int,
         new_ph_pos_start: int,
         N: int,
-    ) -> None:
+    ) -> tuple[int, int]:
+        """
+        Returns:
+            (uthmani start, uthmani end)
+        """
         # Shifting Tajweed Rules
         self._taj_parts.shift(
             curr_ph_pos_start,
@@ -572,60 +599,85 @@ class PhonetizerMappings:
             new_ph_pos_start - curr_ph_pos_start,
         )
 
-        uth_start = self.find_uth_idx_or_deleted_start(curr_ph_pos_start)
         curr_end = curr_ph_pos_start + N
-        if N < 5:
-            # Short ranges are cheaper to resolve with a forward scan from the
-            # already-known start mapping.
-            uth_end = self.find_uth_idx_or_deleted_end_linear(curr_end, uth_start)
-        else:
-            uth_end = self.find_uth_idx_or_deleted_end_log_n(curr_end)
 
-        # assert self._is_uth_start_altered(), "a shift occured it has to be altered"
+        found_uth_start = self.find_uth_idx_or_deleted_start(
+            curr_ph_pos_start,
+            include_end=(N == 0),
+        )
+
+        if (
+            found_uth_start == self._uth_cursor
+            and self._prev_pos[0] <= curr_end < self._prev_pos[1]
+        ):
+            found_uth_end = self._uth_cursor
+            uth_end = self._uth_cursor
+        else:
+            if N < 5:
+                # Short ranges are cheaper to resolve with a forward scan from the
+                # already-known start mapping.
+                found_uth_end, uth_end = self.find_uth_idx_or_deleted_end_linear(
+                    curr_end,
+                    found_uth_start,
+                )
+            else:
+                found_uth_end, uth_end = self.find_uth_idx_or_deleted_end_log_n(
+                    curr_end
+                )
 
         # skiping start as it was altered
-        if uth_start == self._uth_start:
-            uth_start += 1
+        if found_uth_start == self._uth_cursor:
+            uth_start = found_uth_start + 1
+        else:
+            uth_start = found_uth_start
 
-        if uth_start <= uth_end:
-            # Keep the pre-shift position of the last shifted entry. `_prev_pos`
-            # is a snapshot used by `_is_uth_start_altered`, not the new value.
-            prev_pos = self.uth_to_ph[uth_end].pos
-            shift = new_ph_pos_start - curr_ph_pos_start
-            self.range_add(uth_start, uth_end + 1, shift)
+        # Keep the pre-shift position of the last shifted entry. `_prev_pos`
+        # is a snapshot used by `_is_uth_start_altered`, not the new value.
+        prev_pos = self.uth_to_ph[uth_end].pos
+        shift = new_ph_pos_start - curr_ph_pos_start
+        # NOTE: if shift is zero we do not do nothing
+        self.range_add(uth_start, uth_end + 1, shift)
 
-            # Updatign our self._uth_start (states)
-            # avoiding updaing state with new pos
-            if uth_end != self._uth_start:
-                # A change happend so we need to udpate the:
-                # self_uth_start and self._prev_pos
-                self._uth_start = uth_end
-                self._prev_pos = prev_pos
+        # Updatign our self._uth_cursor (states)
+        # avoiding updaing state with new pos
+        if uth_end != self._uth_cursor:
+            # A change happend so we need to udpate the:
+            # self_uth_start and self._prev_pos
+            self._uth_cursor = uth_end
+            self._prev_pos = prev_pos
+
+        # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
+        if N == 0 and found_uth_start == 0:
+            return found_uth_start, found_uth_start
+        return found_uth_start, found_uth_end + 1
 
     def delete_shift(
         self,
         curr_ph_pos_start: int,
         new_ph_pos_start: int,
         N: int,
-    ) -> None:
+    ) -> tuple[int, int]:
+        """
+        Returns:
+            (uthmani start, uthmani end)
+        """
+
         # Shifting Tajweed rule parts
         self._taj_parts.delete_shift(
             curr_ph_pos_start, curr_ph_pos_start + N, new_ph_pos_start
         )
         uth_start = self.find_uth_idx_or_deleted_start(curr_ph_pos_start)
-        uth_end = self.find_uth_idx_or_deleted_end_linear(
-            curr_ph_pos_start + N, uth_start
+        found_uth_end, uth_end = self.find_uth_idx_or_deleted_end_linear(
+            curr_ph_pos_start + N,
+            uth_start,
         )
-
-        if uth_start > uth_end:
-            return
 
         shift = new_ph_pos_start - curr_ph_pos_start
         prev_pos = self.uth_to_ph[uth_end].pos
         for uth_idx in range(uth_start, uth_end + 1):
             start, end = self.uth_to_ph[uth_idx].pos
-            if uth_idx != self._uth_start:
-                # self._uth_start is already shifted
+            if uth_idx != self._uth_cursor:
+                # self._uth_cursor is already shifted
                 start += shift
                 end += shift
 
@@ -638,18 +690,23 @@ class PhonetizerMappings:
                 # delete the entire map
                 self.uth_to_ph[uth_idx].deleted = True
 
-        # Updating our self._uth_start (states)
+        # Updating our self._uth_cursor (states)
         # avoiding updaing state with new pos
-        if uth_end != self._uth_start:
+        if uth_end != self._uth_cursor:
             # A change happend so we need to udpate the:
-            self._uth_start = uth_end
+            self._uth_cursor = uth_end
             self._prev_pos = prev_pos
+
+        # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
+        return uth_start, found_uth_end + 1
 
     def insert_tajweed_rule_part(
         self,
         old_ph_pos_start: int,
         new_ph_pos_start: int,
         new_ph_pos_end: int,
+        old_uth_start: int,
+        old_uth_end: int,
         parsed_taj_rule_tag: str,
         dep_idx: int,
         num_deps: int,
@@ -695,6 +752,7 @@ class PhonetizerMappings:
                 taj_type=tajweed_rule_type,
                 tag=tajweed_rule_tag,
                 ph_idx=new_ph_pos_start,
+                uth_idx=old_uth_start,
                 num_deps=num_deps,
                 dep_idx=dep_idx,
             )
@@ -707,6 +765,7 @@ class PhonetizerMappings:
                 taj_type=tajweed_rule_type,
                 tag=tajweed_rule_tag,
                 ph_idx=new_ph_pos_end,
+                uth_idx=old_uth_end,
                 num_deps=num_deps,
                 dep_idx=dep_idx,
             )
@@ -733,19 +792,25 @@ class PhonetizerMappings:
                 taj_to_meta[part.id] = TajweedRuleMetadata(
                     pivot=(-1, -1),
                     deps=[(-1, -1) for _ in range(part.num_deps)],
+                    uth_pivot=(-1, -1),
+                    uth_deps=[(-1, -1) for _ in range(part.num_deps)],
                     tag=part.tag,
                     rule_type=part.taj_type,
                 )
 
             match part.part_type:
                 case "PIVOT_START":
-                    taj_to_meta[part.id].update_pivot_start(part.ph_idx)
+                    taj_to_meta[part.id].update_pivot_start(part.ph_idx, part.uth_idx)
                 case "PIVOT_END":
-                    taj_to_meta[part.id].update_pivot_end(part.ph_idx)
+                    taj_to_meta[part.id].update_pivot_end(part.ph_idx, part.uth_idx)
                 case "DEP_START":
-                    taj_to_meta[part.id].update_dep_start(part.dep_idx, part.ph_idx)
+                    taj_to_meta[part.id].update_dep_start(
+                        part.dep_idx, part.ph_idx, part.uth_idx
+                    )
                 case "DEP_END":
-                    taj_to_meta[part.id].update_dep_end(part.dep_idx, part.ph_idx)
+                    taj_to_meta[part.id].update_dep_end(
+                        part.dep_idx, part.ph_idx, part.uth_idx
+                    )
 
         # TODO: handel the deleted position tajweed rule as it will be repeated prev_pos, del_pos, nex_pos not here but this can be use for rules with deletion
         taj_ids = list(taj_to_meta.keys())
@@ -1295,15 +1360,13 @@ class QuranREWithMapping:
 
         in_pos = 0
         out_pos = 0
-        shifted = False
         mappings.reset()
         for match in self.re_pat.finditer(text):
             out_text += text[in_pos : match.start()]  # text not cpatured by the pat
 
             keep_num = match.start() - in_pos
             # shifting mappings
-            if shifted:
-                mappings.shift(in_pos, out_pos, keep_num)
+            uth_start, uth_end = mappings.shift(in_pos, out_pos, keep_num)
 
             in_pos = match.start()
             out_pos += keep_num
@@ -1321,53 +1384,62 @@ class QuranREWithMapping:
                     tag_rep_text = expand_replacement(m_tag.rep_parts, match)
                     tag_rep_len = len(tag_rep_text)
                     min_both_len = min(tag_pat_len, tag_rep_len)
-                    if (tag_pat_len == tag_rep_len) and shifted:
+                    if tag_pat_len == tag_rep_len:
                         # equal mapping
-                        mappings.shift(in_pos, out_pos, tag_pat_len)
-                    elif (tag_pat_len == tag_rep_len) and not shifted:
-                        ...
+                        uth_start, uth_end = mappings.shift(
+                            in_pos, out_pos, tag_pat_len
+                        )
+
                     elif tag_pat_len == 1 and (len(tag_rep_text) > 1):
                         # one to many
-                        mappings.update_ph_one_to_many(in_pos, out_pos, tag_rep_len)
-                        shifted = True
+                        uth_start, uth_end = mappings.update_ph_one_to_many(
+                            in_pos, out_pos, tag_rep_len
+                        )
+
                     elif tag_pat_text[:min_both_len] == tag_rep_text[:min_both_len]:
                         if tag_rep_len > tag_pat_len:
                             # insert
-                            if shifted:
-                                mappings.shift(in_pos, out_pos, min_both_len - 1)
-                            mappings.update_ph_one_to_many(
+                            uth_start, _ = mappings.shift(
+                                in_pos, out_pos, min_both_len - 1
+                            )
+                            _, uth_end = mappings.update_ph_one_to_many(
                                 in_pos + min_both_len - 1,
                                 out_pos + min_both_len - 1,
                                 tag_rep_len - min_both_len + 1,
                             )
-                            shifted = True
                         else:
                             # delete
-                            if shifted:
-                                mappings.shift(in_pos, out_pos, min_both_len)
-                            mappings.delete_shift(
+                            uth_start, _ = mappings.shift(in_pos, out_pos, min_both_len)
+                            _, uth_end = mappings.delete_shift(
                                 in_pos + min_both_len,
                                 out_pos + min_both_len,
                                 tag_pat_len - tag_rep_len,
                             )
-                            shifted = True
 
                     else:
                         raise MappedTagPrasingCardinalityError(
                             f"Not supporting many to many or many to one mapping you want to map: `{tag_pat_text}` to `{tag_rep_text}` corresponds to tag: `{m_tag}`"
                         )
+                elif m_tag.rep_parts == [] and tag_pat_len == 0:
+                    # the tag_pat_len for regs that are zero lenght like `z?`
+                    # Deletion
+                    tag_rep_text = ""
+                    uth_start = uth_end
                 elif m_tag.rep_parts == [] and tag_pat_len > 0:
                     # the tag_pat_len for regs that are zero lenght like `z?`
                     # Deletion
                     tag_rep_text = ""
-                    mappings.delete_shift(in_pos, out_pos, tag_pat_len)
-                    shifted = True
+                    uth_start, uth_end = mappings.delete_shift(
+                        in_pos, out_pos, tag_pat_len
+                    )
 
                 if m_tag.tag_tp in {"TAJWEED", "TAJWEED_DEP"}:
                     mappings.insert_tajweed_rule_part(
                         in_pos,
                         out_pos,
                         out_pos + len(tag_rep_text),
+                        uth_start,
+                        uth_end,
                         m_tag.taj_tag,  # NOTE: the associated pivot (T) tag so a pivot and its deps share the same id
                         m_tag.dep_idx,
                         m_tag.num_deps,
@@ -1383,7 +1455,7 @@ class QuranREWithMapping:
 
         # The rest of positions
         out_text += text[in_pos:]
-        if shifted and in_pos < len(text):
+        if (in_pos < len(text)) and (in_pos != out_pos):
             mappings.shift(in_pos, out_pos, len(text) - in_pos)
         mappings.finalize(len(text), len(out_text))
 
@@ -1420,7 +1492,13 @@ class QuranREWithMapping:
         )
 
         mappings.reset()
+        pos = 0
+        last_uth_start, last_uth_end = 0, 0
+        uth_start, uth_end = 0, 0
         for match in self.re_pat.finditer(text):
+            keep_num = match.start() - pos
+            last_uth_start, last_uth_end = mappings.shift(pos, pos, keep_num)
+
             pos = match.start()
             for m_tag in self.mapped_tags:
                 # pattern exist not deleted
@@ -1431,11 +1509,19 @@ class QuranREWithMapping:
                 tag_pat_text = tag_mat.group()
                 tag_pat_len = len(tag_pat_text)
 
+                if tag_pat_len == 0:
+                    uth_start, uth_end = last_uth_end, last_uth_end
+                else:
+                    uth_start, uth_end = mappings.shift(pos, pos, tag_pat_len)
+                    last_uth_start, last_uth_end = uth_start, uth_end
+
                 if m_tag.tag_tp in {"TAJWEED", "TAJWEED_DEP"}:
                     mappings.insert_tajweed_rule_part(
                         pos,
                         pos,
                         pos + tag_pat_len,
+                        uth_start,
+                        uth_end,
                         m_tag.taj_tag,  # NOTE: the associated pivot (T) tag so a pivot and its deps share the same id
                         m_tag.dep_idx,
                         m_tag.num_deps,

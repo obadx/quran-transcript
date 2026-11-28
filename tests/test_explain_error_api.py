@@ -141,7 +141,7 @@ if __name__ == "__main__":
     predicted_text = "قَاالُۥ"
 
     # مد طبيعي + تبديل + تشكيل (حذف الساكن)
-    predicted_text = "كالۥۥ"
+    # predicted_text = "كالۥۥ"
     # predicted_text = "فكالۥۥ"
     # predicted_text = "فكۥۥلۥۥ"
 
@@ -150,82 +150,119 @@ if __name__ == "__main__":
     # predicted_text = "ءَلحقق"
     # predicted_text = "ءَلحُقق"
 
-    uthmani_text = "الٓمٓ"
-    predicted_text = "ءَلِف لَااااااممممِۦۦۦۦۦۦم"
-    predicted_text = "ءَلِف لَاااااممممِۦۦۦۦۦۦم"
+    # uthmani_text = "الٓمٓ"
+    # predicted_text = "ءَلِف لَااااااممممِۦۦۦۦۦۦم"
+    # predicted_text = "ءَلِف لَاااااممممِۦۦۦۦۦۦم"
 
-    # # uthmani_text = "لَكَ"
-    # # predicted_text = "لَكَا"
-    #
+    # uthmani_text = "لَكَ"
+    # predicted_text = "لَكَا"
+
     # # إطهار بدل من الإدغام في أحكام النون الساكنة
-    # # uthmani_text = "مَن يَعْمَلْ"
-    # # predicted_text = "مَنيَعمَل"
-    #
+    # uthmani_text = "مَن يَعْمَلْ"
+    # predicted_text = "مَنيَعمَل"
+
     # # نطق النون المقلبة نونا مظهرة
     # uthmani_text = "مِنۢ بَعْدِ"
     # predicted_text = "مِنبَعدڇ"
-    #
+
     # # إنقاص مقدار غنة الإقلاب
     # uthmani_text = "مِنۢ بَعْدِ"
     # predicted_text = "مِ۾بَعدڇ"
-    #
+
     # # نطق النون المخفاة نونا مظهرة
     # uthmani_text = "مِن قَبْلِكَ"
     # predicted_text = "مِنقَبڇلِك"
-    #
+
     # # غنقاص مقدار الإخفاء
     # uthmani_text = "مِن قَبْلِكَ"
     # predicted_text = "مِںںقَبڇلِك"
-    #
+
     # # نطق  إظهار النون إخفاء
     # uthmani_text = "أَنْعَمْتَ"
     # predicted_text = "ءَںںنعَمت"
     # predicted_text = "ءَںںعَمت"
-    #
+
+    # # نطق  إظهار النون نونا مشددة
+    # uthmani_text = "أَنْعَمْتَ"
+    # predicted_text = "ءَنننعَمت"
+
+    # # نكق الميم الساكنة ميما مخفاة
+    # uthmani_text = "وَهُمْ فِيهَا"
+    # predicted_text = "وَهُ۾۾فِۦۦهَاا"
+    # predicted_text = "وَهُںںںفِۦۦهَاا"
+    # predicted_text = "وَهُمممفِۦۦهَاا"
+
     # # مط النون المظهرة
     # uthmani_text = "أَنْعَمْتَ"
     # predicted_text = "ءَننعَمت"
-    #
+
     # # نطقة الميم المخفاة ميما مدغمة
     # uthmani_text = "تَرْمِيهِم بِحِجَارَةٍ"
     # predicted_text = "تَرمِۦۦهِمممبِحِجَاارَه"
-    #
     # uthmani_text = "مِنۢ بَعْدِ"
     # predicted_text = "مِمممبَعدڇ"
-    #
+
     # # نطق الميم الخفاة عند من يجعها ميما ميما مخفاة
     # # set meem_mokhfah="meem" in Moshaf attributes
     # uthmani_text = "تَرْمِيهِم بِحِجَارَةٍ"
     # predicted_text = "تَرمِۦۦهِ۾۾۾بِحِجَاارَه"
-    #
     # uthmani_text = "مِنۢ بَعْدِ"
     # predicted_text = "مِ۾۾۾بَعدڇ"
-    #
+
     # # تكرار الحرف أكثر من اللازم
     # uthmani_text = "ٱلرَّحِيمِ"
     # predicted_text = "ءَررررَحِۦۦۦۦم"
-    #
+
     # # إظهار الحرف المدغم
     # uthmani_text = "ٱلرَّحِيمِ"
     # predicted_text = "ءَلرَحِۦۦۦۦم"
-    #
+
     # # التكرار المباغ فيه في الحرم المشدد
     # uthmani_text = "وَعَدَّدَهُۥ"
     # predicted_text = "وَعَددددَدَه"
 
-    # الألفات السبعة
-    uthmani_text = "لَّٰكِنَّا۠ هُوَ"
-    predicted_text = "لَااكِننننَااهُۥۥ"
-    #
-    # # كسر التنوين
+    # # الألفات السبعة
+    # uthmani_text = "لَّٰكِنَّا۠ هُوَ"
+    # predicted_text = "لَااكِننننَااهُۥۥ"
+
+    # uthmani_text = "لَّـٰكِنَّا۠ هُوَ ٱللَّهُ رَبِّى وَلَآ أُشْرِكُ بِرَبِّىٓ أَحَدًۭا"
+    # predicted_text = "لَااكِننننَااهُوَللَااهُرَببِۦۦوَلَااااءُشرِكُبِرَببِۦۦءَحَدَاا"
+
+    # uthmani_text = "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ"
+    # predicted_text = "ءَلحَمدُلُللَااهُرَببَلعَاالَمِۦۦن"
+
+    # uthmani_text = "الٓمٓ"
+    # predicted_text = "ءَلِفلَااممِۦۦۦۦم"
+
+    # uthmani_text = "إِنَّ ٱللَّهَ بِكُلِّ شَىْءٍ عَلِيمٌۢ بَرَآءَةٌۭ مِّنَ ٱللَّهِ وَرَسُولِهِۦٓ"
+    # predicted_text = "ءِننننَللَااهَبِكُللِشَيءِنعَلِۦۦمُمممبَرَااءَتُممممِنَللَااهِوَرَسُۥۥلِه"
+
+    # # كسر التنوين لاتقاء السكانين
     # uthmani_text = "أَحَدٌ ٱللَّهُ"
-    # predicted_text = "ءَحَدُنُللَااااه"
-    #
-    # # حذف الحرف لاأو من الملتقيان الساكنان
+    # predicted_text = "ءَحَدُنَللَااااه"
+
+    # # مط غنة النون السكانة سكونا عارضا
+    # uthmani_text = "ٱلْعَٰلَمِينَ"
+    # predicted_text = "ءَلعَاالَمِۦۦۦۦننن"
+    # uthmani_text = "ٱلْمُسْتَقِيمَ"
+    # predicted_text = "ءَلمُستَقِۦۦۦۦممم"
+
+    # # مد الحرف الأول من الملقتيين الساكنيني ولأول حرف مد
     # uthmani_text = "وَقَالَا ٱلْحَمْدُ"
     # predicted_text = "وَقَاالَااءَلحَمدڇ"
 
-    ref_ph_out = quran_phonetizer(uthmani_text, moshaf)
+    # uthmani_text = "وَٱلْحَمْدُ"
+    # predicted_text = "وَءَلحَمدڇ"
+
+    # # إبدال الهمزة المبدلة حرف مد من جنس ما قبلها
+    # uthmani_text = "ٱئْتُونِى"
+    # predicted_text = "ءِءتُۥۥنِۦۦ"
+
+    # # القلقة
+    # uthmani_text = "وَٱلْحَمْدُ"
+    # predicted_text = "وَلحَمد"
+
+    ref_ph_out = quran_phonetizer(uthmani_text, moshaf, remove_spaces=True)
     errors = explain_error(
         uthmani_text=uthmani_text,
         ref_ph_text=ref_ph_out.phonemes,
