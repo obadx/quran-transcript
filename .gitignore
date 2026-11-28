@@ -12,3 +12,6 @@
 
 # Last Working Aya
 APP_AYA_IDS.json
+
+# Generated recitation-error HTML reports
+app/reports/
