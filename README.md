@@ -17,6 +17,28 @@
 [colab-url]: https://colab.research.google.com/drive/1d9-mVu2eiPOPS9z5sS2V4TQ579xIUBi-?usp=sharing
 
 # `quran-transcript` package
+## 🆕 الإصدار 0.7.1: تفسير أخطاء التلاوة ومواضعها في النص العثماني (Version 0.7.1: Recitation Error Explanation and Uthmani Error Positions)
+
+### 📍 مواضع عثمانية موثوقة لقواعد التجويد (Uthmani Ground-Truth Positions for Tajweed Rules)
+- أصبحت `TajweedRuleMetadata` تتتبع موضع القاعدة في الرسم العثماني بجانب موضعها الصوتي عبر `uth_pivot` و`uth_deps`، إلى جانب `pivot` و`deps` (Tajweed metadata now tracks Uthmani positions through `uth_pivot`/`uth_deps` in addition to phonetic `pivot`/`deps`).
+- تعرض `ExplainedTajweedRule` الحقول `ph_pivot`, `ph_deps`, `uth_pivot`, `uth_deps`, `tag`, و`golden_len` جاهزة للعرض أو التسلسل (Explained snapshots expose both coordinate spaces with `ph_pivot`/`ph_deps` and `uth_pivot`/`uth_deps`, plus `tag` and `golden_len`).
+- تحمل قوائم قواعد التجويد المرجعية والمدرجة والمستبدلة والمفقودة داخل `ReciterError` مواضعها العثمانية، ما يسهّل ربط الخطأ بموضعه في النص العثماني (Reference, inserted, replaced, and missing rule lists in `ReciterError` now carry Uthmani positions, making it easier to map an error back to the Uthmani text).
+
+### 🧠 تحسينات تفسير أخطاء التلاوة (Recitation Error Explanation Improvements)
+- أعادت `ReciterErrPatern.find_all()` كائن `ReciterErrPatMatches` الذي يحتوي على `errors` و`covered_alignments` بدلاً من قائمة أخطاء فقط (find_all now returns `ReciterErrPatMatches` with `.errors` and `.covered_alignments`).
+- أصبحت `check_group` تستقبل أنواع قواعد التجويد كوسيط ثالث: `(ref_group, pred_group, rule_types)` (check_group callbacks now receive the reference rule types as a third argument).
+- توسّعت الأنماط المضمنة لتغطية أحكام النون الساكنة والتنوين، وأحكام الميم الساكنة، والوقف العارض، والإدغام الكامل، والألفات السبعة، والتقاء الساكنين، وهمزة الوصل، واجتماع همزتين (Expanded built-in patterns to cover noon and tanween rules, meem rules, waqf, complete idgham, the seven alifs, iltiqaa sakinayn, hamzat wasl, and two hamzas).
+- التفاصيل والأمثلة في قسم «أنماط أخطاء التلاوة» أدناه (See the “Reciter Error Patterns” section below for details and examples).
+
+### 🖼️ مثال لتفسير خطأ تلاوة (A Sample Recitation Error Explanation)
+- يتوفر مثال جاهز لتقرير HTML يوضح مواضع الأخطاء وقواعد التجويد المرجعية وطريقة تظليلها (A ready-made HTML report example shows error spans, reference Tajweed rules, and highlight behavior).
+- [افتح مثال تفسير خطأ التلاوة (Open the sample recitation error explanation)](https://1i9icqnx3k95w1nzrftq34kcjnx89rda.pastehtml.dev/).
+- التفاصيل وطريقة التوليد في قسم «مثال لتفسير خطأ تلاوة» أدناه (See the detailed section below for usage and generation).
+
+> 📌 **تنبيه للمستخدمين القادمين من الإصدار 0.6.x:** تغيّر شكل `ReciterError` بالكامل في 0.7.x — الحقول، وقوائم قواعد التجويد، ومعلومات الحركات. يرجى مراجعة قسم «كائنات تحليل الأخطاء» وتحديث الكود قبل الترقية.
+>
+> **Note for users upgrading from 0.6.x:** `ReciterError` changed completely in 0.7.x — its fields, Tajweed-rule lists, and tashkeel information. Please review the “Error Analysis Dataclasses” section and update your code before upgrading.
+
 ## 🆕 ما الجديد في الإصدار 0.7.0 (What's New in Version 0.7.0)
 
 ### ⚡ أداء التحويل الصوتي (Phonetization Performance)
@@ -346,7 +368,10 @@ for err in errors:
     print(f"المتوقع: '{err.expected_ph}' - المُتنبأ به: '{err.preditected_ph}'")
     if err.ref_tajweed_rules:
         for rule in err.ref_tajweed_rules:
-            print(f"  قاعدة تجويد مرجعية: {rule.name.ar} ({rule.name.en})")
+            print(
+                f"  قاعدة تجويد مرجعية: {rule.name.ar} ({rule.name.en}) — "
+                f"ph: {rule.ph_pivot}, uth: {rule.uth_pivot}"
+            )
     if err.replaced_tajweed_rules:
         for rule in err.replaced_tajweed_rules:
             print(f"  قاعدة تجويد مستبدلة: {rule.name.ar} ({rule.name.en})")
@@ -377,7 +402,7 @@ for err in errors:
 الموقع في الصوتي: `اا`, (2, 4)
 نوع الخطأ: tajweed - replace
 المتوقع: 'اا' - المُتنبأ به: 'ۥۥ'
-  قاعدة تجويد مرجعية: المد الطبيعي (Normal Madd)
+  قاعدة تجويد مرجعية: المد الطبيعي (Normal Madd) — ph: (2, 4), uth: (2, 3)
 
 ==================================================
 الموقع في العثماني: `لُ`, (3, 5)
@@ -400,8 +425,176 @@ for err in errors:
 - `preditected_ph`: str – المقطع الصوتي المُتنبأ به.
 - `expected_len`: int – الطول المتوقع (لأخطاء المد مثلاً)، و `-1` عند عدم الانطباق (Expected length, e.g. for madd errors; `-1` when not applicable).
 - `predicted_len`: int – الطول الفعلي، و `-1` عند عدم الانطباق (Predicted length; `-1` when not applicable).
-- `ref_tajweed_rules`: list[ExplainedTajweedRule] – قواعد التجويد المرتبطة بالمقطع المتوقع. كل عنصر يحتوي على حقول جاهزة للعرض/التسلسل مثل `name`, `rule_type`, `correctness`, `ph_pivot`, `ph_deps`, `uth_pivot`, `uth_deps`, و `golden_len`.
+- `expected_tashkeel`: `"fatha" | "dama" | "kasra" | "skoon" | None` – الحركة الصحيحة عند خطأ حركة.
+- `predicted_tashkeel`: نفس القيم – الحركة المسموعة عند خطأ حركة.
+- `ref_tajweed_rules`: list[ExplainedTajweedRule] – قواعد التجويد المرتبطة بالمقطع المتوقع.
 - `inserted_tajweed_rules`, `replaced_tajweed_rules`, `missing_tajweed_rules`: list[ExplainedTajweedRule] – قواعد التجويد التي تم إدراجها أو استبدالها أو فقدانها.
+
+> 📌 إذا كنت قادماً من الإصدار 0.6.x، فقد تغيّر شكل `ReciterError` بالكامل؛ راجع التنبيه في قسم الإصدار 0.7.1 أعلاه.
+>
+> If you are upgrading from 0.6.x, `ReciterError` has changed completely; see the note in the 0.7.1 section above.
+
+#### `ExplainedTajweedRule`
+لقطة بيانات ثابتة وقابلة للتسلسل لقاعدة تجويد واحدة، وتحتوي على:
+- `name`: MultiLangText – اسم القاعدة بالعربية والإنجليزية.
+- `description`: MultiLangText – وصف القاعدة.
+- `rule_type`: TajweedRuleType – نوع القاعدة.
+- `correctness`: `"match" | "count" | "descriptive"` – طريقة تقييم القاعدة.
+- `ph_pivot`: tuple[int, int] – موضع القاعدة المحوري في النص الصوتي.
+- `ph_deps`: list[tuple[int, int]] – مواضع الحروف التابعة في النص الصوتي.
+- `uth_pivot`: tuple[int, int] – موضع القاعدة المحوري في النص العثماني.
+- `uth_deps`: list[tuple[int, int]] – مواضع الحروف التابعة في النص العثماني.
+- `tag`: str – الوسم المرتبط بالقاعدة، إن وجد.
+- `golden_len`: int – الطول الصحيح للقواعد التي تُقاس بالعدد (مثل المد)، و `-1` لغيرها.
+
+كل موضع هو `(بداية، نهاية)` بنصف مفتوح. القواعد الثابتة (المدرجة/المستبدلة/المفقودة) قد تحمل قيماً افتراضية مثل `(-1, -1)` عندما لا يكون لها موضع وقت التشغيل.
+
+### 🧠 أنماط أخطاء التلاوة (Reciter Error Patterns)
+
+`ReciterErrPatern` هو محرك أنماط متقدم يعمل على محاذاة مجموعات الحروف الصوتية. يستخدمه `explain_error` داخلياً لاكتشاف أخطاء التلاوة المعروفة، ويمكن استخدامه مباشرةً لإضافة نمط مخصص أو اختبار نمط على محاذاة جاهزة (ReciterErrPatern is an advanced pattern engine that operates on phoneme-group alignments. explain_error uses it internally to detect known recitation errors, and you can use it directly to add a custom pattern or test one against an existing alignment).
+
+#### صيغة النمط (Pattern Syntax)
+
+يبدأ النمط بـ `R:` ويتكوّن من وسوم متصلة:
+
+```text
+R:<op[,name]:tag-pattern>...
+```
+
+| الرمز | المعنى |
+|---|---|
+| `e` | مساواة (equal) |
+| `i` | إدراج (insert) |
+| `r` | استبدال (replace) |
+| `d` | حذف (delete) |
+
+- `name` اسم اختياري للوسم، ويجب ألا يتكرر داخل النمط.
+- داخل الوسم: حرف حرفي، أو فئة أحرف مثل `[abc]`، أو `.`، ويمكن جعل أي ذرة اختيارية بإضافة `?`.
+- `^` و`$` anchors صفرية العرض، وتُكتب في بداية الوسم أو نهايته فقط.
+- لا تُدعم التعبيرات النمطية الكاملة أو lookaround؛ الصيغة مقيدة لضمان طول مجموعة متوقع.
+- الوسم الاختياري الذي يطابق فراغاً لا يستهلك أي محاذاة. هذا مفيد للتمييز بين الإدراج والاستبدال حسب وجود الحرف.
+- يتم الترميز باستخدام `op` + أول حرف من المجموعة: للمساواة والإدراج والاستبدال يؤخذ الحرف من المجموعة المتوقعة (المُتنبأ بها)، وللحذف من المجموعة المرجعية. لذلك يطابق النمط ما سُمع فعلاً في حالات الاستبدال، لا ما كان متوقعاً.
+
+#### مثال (Example)
+
+```python
+from quran_transcript.phonetics.error_pat import (
+    PhonemesGroupsAligment,
+    ReciterErrPatern,
+)
+
+err_pat = ReciterErrPatern(
+    r"R:<e,t0:A><i,t1:B?>",  # A متساوية، ثم B مُدرجة اختيارياً
+    err_tag="t1",
+)
+
+matches = err_pat.find_all(
+    ref_ph_groups=["A"],
+    pred_ph_groups=["A", "B"],
+    ph_groups_align=[
+        PhonemesGroupsAligment("equal", 0, 0),
+        PhonemesGroupsAligment("insert", 1, 1),
+    ],
+    ref_group_rules=[[], []],
+    ref_ph_to_uthmani=[0, 1],
+)
+
+for err in matches.errors:
+    print(err.error_type, err.speech_error_type)
+    print(err.uthmani_pos, err.ph_pos)
+```
+
+**النتيجة (Output):**
+
+```text
+normal insert
+(1, 1) (1, 1)
+```
+
+#### الخيارات (Options)
+
+- `error_type`: `"tajweed" | "normal" | "tashkeel" | None` – تجاوز نوع الخطأ المكتشف.
+- `speech_error_type`: `"insert" | "delete" | "replace" | None` – تجاوز نوع الخطأ الكلامي.
+- `err_tag`: اسم وسم مسمى. عند تعيينه يُبلَّغ الخطأ عن نطاق هذا الوسم فقط، وباقي النمط سياق. الافتراضي `""` يعني نطاق المطابقة كاملاً.
+- `check_group`: قاموس من اسم وسم مسمى إلى دالة `(ref_group, pred_group, rule_types) -> bool`. الوسيط الثالث هو أنواع قواعد التجويد الفريدة في المقطع المرجعي. إرجاع `False` يرفض المطابقة. مفاتيح القاموس يجب أن تكون أسماء وسوم في النمط.
+- `inserted_tajweed_rules`, `replaced_tajweed_rules`, `missing_tajweed_rules`: قوائم `TajweedRuleType` تصف قواعد أُضيفت أو استُبدلت أو فُقدت. تُعاد كـ `ExplainedTajweedRule` بحقولها الثابتة فقط، مع مواقع `(-1, -1)` و`golden_len=-1` لأنها ليست مرتبطة بموضع وقت التشغيل.
+
+مثال على `check_group`:
+
+```python
+from quran_transcript.phonetics.tajweed_rulses import TajweedRuleType
+
+err_pat = ReciterErrPatern(
+    r"R:<e,t0:A><r,t1:C>",
+    err_tag="t1",
+    check_group={
+        "t0": lambda ref_group, pred_group, rule_types: (
+            TajweedRuleType.NORMAL_MADD in rule_types
+        )
+    },
+)
+```
+
+#### المدخلات والنتيجة (Inputs and Result)
+
+`find_all()` يأخذ:
+- `ref_ph_groups` و`pred_ph_groups`: مجموعات الحروف الصوتية المرجعية والمتوقعة.
+- `ph_groups_align`: قائمة `PhonemesGroupsAligment(op_type, ref_idx, pred_idx)`.
+- `ref_group_rules`: قائمة قواعد التجويد لكل مجموعة مرجعية، من نوع `list[list[TajweedRuleMetadata]]`. يمكن تمرير قوائم فارغة إذا لم تكن بحاجة إلى قواعد.
+- `ref_ph_to_uthmani`: تحويل فهارس الحروف الصوتية المرجعية إلى فهارس النص العثماني، مع عنصر أخير إضافي. يمكن الحصول عليه من `ref_out.mappings.ph_to_uth`.
+
+ويعيد `ReciterErrPatMatches`:
+- `errors`: قائمة `ReciterError`.
+- `covered_alignments`: مجموعة `frozenset` من المحاذيات التي استهلكها نمط مقبول وأنتج خطأً. استخدمها لتجاهل الأخطاء العامة التي يغطيها النمط.
+
+المطابقات غير متداخلة، وتتبع سلوك `re.finditer`.
+
+#### الأنماط المضمنة (Built-in Patterns)
+
+يطبق `explain_error` القائمة `ERR_PATERNS` تلقائياً بعد المحاذاة العامة. تشمل هذه الأنماط:
+- أحكام النون الساكنة والتنوين: الإظهار، الإدغام، القلب، والإخفاء.
+- أحكام الميم الساكنة: الإظهار، الإدغام، والإخفاء.
+- الميم والنون المشددتان في الوقف العارض.
+- الإدغام الكامل.
+- الألفات السبعة.
+- التقاء الساكنين وحذف الحرف الأول.
+- همزة الوصل.
+- اجتماع همزتين.
+
+يُرجّح النمط المطابق على الأخطاء العامة في محاذاته، ولذلك تستخدم `covered_alignments` لمنع تكرار الخطأ نفسه.
+
+> 💡 في الاستخدام العادي استخدم `explain_error`؛ فهو يبني المجموعات والمحاذاة ويطبق الأنماط المضمنة. استخدم `ReciterErrPatern` مباشرةً لإضافة نمط مخصص أو لاختبار نمط على محاذاة جاهزة.
+>
+> For normal use, prefer `explain_error`; it builds the groups/alignments and applies the built-in patterns. Use `ReciterErrPatern` directly to add a custom pattern or test one against an existing alignment.
+
+### 🖼️ مثال لتفسير خطأ تلاوة (A Sample Recitation Error Explanation)
+
+يولّد `app/render_errors_html.py` تقرير HTML واحداً مكتفياً بذاته من الأمثلة الموجودة في `tests/test_explain_error_api.py`، باستخدام `quran_phonetizer` ثم `explain_error`. يعرض التقرير:
+- النص العثماني بخط `me_quran` مع تظليل مواضع الأخطاء باللون الأحمر.
+- الرسم الصوتي المتوقع أسفل كل مثال.
+- بطاقات أخطاء مقروءة دون رموز صوتية خام.
+- قواعد التجويد المرجعية كشرائح قابلة للنقر.
+- زر تبديل بين العربية والإنجليزية.
+
+**جرّب المثال:** [افتح مثال تفسير خطأ تلاوة](https://1i9icqnx3k95w1nzrftq34kcjnx89rda.pastehtml.dev/).
+
+**اضغط على أي قاعدة تجويد مرجعية** تحت «القواعد المرجعية» لتظليل موضعها في النص العثماني باللون الأزرق، بما يشمل `pivot + dependencies`. اضغط على القاعدة نفسها مرة أخرى لإزالة التظليل.
+
+**Click any reference Tajweed rule** under “Reference rules” to highlight its combined Uthmani span (`pivot + dependencies`) in light blue. Click it again to clear the highlight.
+
+#### التوليد (Generating the report)
+
+```bash
+uv run app/render_errors_html.py
+uv run app/render_errors_html.py --out /tmp/errors.html
+uv run app/render_errors_html.py --api-file path/to/examples.py --out report.html
+```
+
+- المسار الافتراضي للإخراج: `app/reports/errors_report.html`.
+- `--api-file` يقرأ ملف أمثلة آخر بنفس تنسيق `tests/test_explain_error_api.py` (تعيينات `uthmani_text` و`predicted_text`، والتعليقات كعناوين).
+- `--out` يحدد مسار ملف HTML الناتج.
+- التقرير مكتفٍ بذاته: الخط العربي مضمّن داخل الملف، ويمكن فتحه أو مشاركته مباشرة.
+- التظليل يعتمد على CSS Custom Highlight API؛ استخدم متصفحاً حديثاً. إذا لم يكن مدعوماً يظهر تنبيه أعلى الصفحة، لكن بقية التقرير تظل قابلة للعرض.
 
 
 ### الحروف: (43)
