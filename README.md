@@ -19,7 +19,7 @@
 # `quran-transcript` package
 ## 🆕 الإصدار 0.7.1: تفسير أخطاء التلاوة ومواضعها في النص العثماني (Version 0.7.1: Recitation Error Explanation and Uthmani Error Positions)
 
-### 📍 مواضع عثمانية موثوقة لقواعد التجويد (Uthmani Ground-Truth Positions for Tajweed Rules)
+### 📍 تحديد موضع قواعد التجويد في النص العثماني (Uthmani Ground-Truth Positions for Tajweed Rules)
 - أصبحت `TajweedRuleMetadata` تتتبع موضع القاعدة في الرسم العثماني بجانب موضعها الصوتي عبر `uth_pivot` و`uth_deps`، إلى جانب `pivot` و`deps` (Tajweed metadata now tracks Uthmani positions through `uth_pivot`/`uth_deps` in addition to phonetic `pivot`/`deps`).
 - تعرض `ExplainedTajweedRule` الحقول `ph_pivot`, `ph_deps`, `uth_pivot`, `uth_deps`, `tag`, و`golden_len` جاهزة للعرض أو التسلسل (Explained snapshots expose both coordinate spaces with `ph_pivot`/`ph_deps` and `uth_pivot`/`uth_deps`, plus `tag` and `golden_len`).
 - تحمل قوائم قواعد التجويد المرجعية والمدرجة والمستبدلة والمفقودة داخل `ReciterError` مواضعها العثمانية، ما يسهّل ربط الخطأ بموضعه في النص العثماني (Reference, inserted, replaced, and missing rule lists in `ReciterError` now carry Uthmani positions, making it easier to map an error back to the Uthmani text).
