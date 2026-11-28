@@ -31,10 +31,14 @@ def align(op_type, ref_idx, pred_idx) -> PhonemesGroupsAligment:
 def meta(
     rule_type: TajweedRuleType,
     pivot: tuple[int, int] = (0, 1),
+    uth_pivot: tuple[int, int] = (-1, -1),
+    uth_deps: list[tuple[int, int]] | None = None,
 ) -> TajweedRuleMetadata:
     return TajweedRuleMetadata(
         pivot=pivot,
         deps=[],
+        uth_pivot=uth_pivot,
+        uth_deps=[] if uth_deps is None else uth_deps,
         tag="tag",
         rule_type=rule_type,
     )
@@ -947,7 +951,13 @@ def test_find_all_fills_expected_and_predicted_lengths_for_madd():
         alignments,
         ref_group_rules=[
             [],
-            [meta(TajweedRuleType.NORMAL_MADD, pivot=(2, 4))],
+            [
+                meta(
+                    TajweedRuleType.NORMAL_MADD,
+                    pivot=(2, 4),
+                    uth_pivot=(1, 2),
+                )
+            ],
         ],
         ref_ph_to_uthmani=[0, 0, 1, 1, 2],
     ).errors

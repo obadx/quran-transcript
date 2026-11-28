@@ -639,14 +639,14 @@ if __name__ == "__main__":
     #     mid_insert_taj_cond=lambda rules, _: TajweedRuleType.LAZIM_MADD not in rules,
     # )
 
-    # insert tajweed rule with zero width tag
-    run_case(
-        "abab",
-        r"M:<x:ab>",
-        r"<x:ab>",
-        first_taj_rule_pat=r"M:<D0:c?><T:ab>",
-        after_first_taj_rule_for_pat=TajweedRuleType.NORMAL_MADD,
-    )
+    # # insert tajweed rule with zero width tag
+    # run_case(
+    #     "abab",
+    #     r"M:<x:ab>",
+    #     r"<x:ab>",
+    #     first_taj_rule_pat=r"M:<D0:c?><T:ab>",
+    #     after_first_taj_rule_for_pat=TajweedRuleType.NORMAL_MADD,
+    # )
 
     # run_case(
     #     "abcdef",
@@ -686,3 +686,34 @@ if __name__ == "__main__":
     #     first_taj_rule_pat=r"M:<x:A><T:x?><y:A>",
     #     after_first_taj_rule_for_pat=TajweedRuleType.NORMAL_MADD,
     # )
+
+    # # 1. Zero-width inside an expanded mapping, index 1
+    # run_case(
+    #     "za",
+    #     r"M:<x:a>",
+    #     r"<x:AAAA>",
+    #     mid_pat=r"M:<x:A><T:x?><y:A>",
+    #     mid_rep=r"<x:A><y:A>",
+    #     mid_taj_rule=TajweedRuleType.NORMAL_MADD,
+    # )
+
+    # # 2. Zero-width inside an expanded mapping, index 0
+    # run_case(
+    #     "a",
+    #     r"M:<x:a>",
+    #     r"<x:AAAA>",
+    #     r"M:<x:A><T:x?><y:A>",
+    #     r"<x:A><y:A>",
+    #     mid_taj_rule=TajweedRuleType.NORMAL_MADD,
+    # )
+
+    # BUG: but I'm stafified with the current behabiour
+    # 3. Zero-width at match start inside an expanded mapping
+    run_case(
+        "za",
+        r"M:<x:a>",
+        r"<x:AAAA>",
+        r"M:<T:x?><x:A><y:A>",
+        r"<x:A><y:A>",
+        mid_taj_rule=TajweedRuleType.NORMAL_MADD,
+    )
