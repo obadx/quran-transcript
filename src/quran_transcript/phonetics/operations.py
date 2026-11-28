@@ -358,7 +358,7 @@ class RemoveSkoonMostadeer(ConversionOperation):
     regs: list[QuranREWithMapping] = field(
         default_factory=lambda: [
             QuranREWithMapping(
-                f"M:.<T:{uth.skoon_mostadeer}>",
+                f"M:<T:.{uth.skoon_mostadeer}>",
                 r"",
                 TajweedRuleType.SKOON_MOSTADEER_DELETE,
             ),
@@ -750,8 +750,8 @@ class IltiqaaAlsaknan(ConversionOperation):
         default_factory=lambda: [
             # كسر التنوين
             QuranREWithMapping(
-                f"M:<T:({uth.noon})>{uth.ras_haaa}<D0:({uth.space}.[{uth.ras_haaa}{uth.shadda}])>",
-                f"<T:\\1{uth.kasra}><D0:\\2>",
+                f"M:<T:({uth.noon})><D0:{uth.ras_haaa}><D1:({uth.space}.[{uth.ras_haaa}{uth.shadda}])>",
+                f"<T:\\1{uth.kasra}><D1:\\2>",
                 TajweedRuleType.KASR_TANWEEN_ILTIQAA_SAKENAYN,
             ),
             # حذف حرف المد الأول لاتقاء الساعكنان
