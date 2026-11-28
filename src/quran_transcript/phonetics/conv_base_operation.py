@@ -626,6 +626,17 @@ class PhonetizerMappings:
                     curr_end
                 )
 
+        print(
+            "ph, N",
+            curr_ph_pos_start,
+            N,
+            "uth start",
+            found_uth_start,
+            "end",
+            found_uth_end,
+            uth_end,
+        )
+
         # skiping start as it was altered
         if found_uth_start == self._uth_cursor:
             uth_start = found_uth_start + 1
@@ -648,7 +659,7 @@ class PhonetizerMappings:
             self._prev_pos = prev_pos
 
         # TODO: restrict placemnt as the end is forgiving (can take more places of uthmani text)
-        if N == 0:
+        if N == 0 and found_uth_start == 0:
             return found_uth_start, found_uth_start
         return found_uth_start, found_uth_end + 1
 
@@ -1494,9 +1505,12 @@ class QuranREWithMapping:
 
         mappings.reset()
         pos = 0
+        last_uth_start, last_uth_end = 0, 0
+        uth_start, uth_end = 0, 0
         for match in self.re_pat.finditer(text):
             keep_num = match.start() - pos
-            uth_start, uth_end = mappings.shift(pos, pos, keep_num)
+            last_uth_start, last_uth_end = mappings.shift(pos, pos, keep_num)
+
             pos = match.start()
             for m_tag in self.mapped_tags:
                 # pattern exist not deleted
@@ -1508,9 +1522,10 @@ class QuranREWithMapping:
                 tag_pat_len = len(tag_pat_text)
 
                 if tag_pat_len == 0:
-                    uth_start = uth_end
+                    uth_start, uth_end = last_uth_end, last_uth_end
                 else:
                     uth_start, uth_end = mappings.shift(pos, pos, tag_pat_len)
+                    last_uth_start, last_uth_end = uth_start, uth_end
 
                 if m_tag.tag_tp in {"TAJWEED", "TAJWEED_DEP"}:
                     mappings.insert_tajweed_rule_part(

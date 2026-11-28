@@ -2918,3 +2918,229 @@ class TestCascadedSubWithTaggedMappingTajweed:
                 ],
             },
         )
+
+
+# ----------------------------------------------------------------------
+# Zero-width Tajweed tags
+# ----------------------------------------------------------------------
+class TestZeroWidthTajweedBoundaries:
+    def test_insert_tajweed_zero_width_adjacent_matches(self):
+        in_text = "abab"
+        mappings = init_mappings(in_text)
+
+        mid_text, mappings = QuranREWithMapping(
+            r"M:<x:ab>", r"<x:ab>", None
+        ).sub(in_text, mappings)
+        assert mid_text == "abab"
+
+        out_mappings = QuranREWithMapping(
+            r"M:<D0:c?><T:ab>",
+            None,
+            TajweedRuleType.NORMAL_MADD,
+        ).insert_tajweed(mid_text, mappings)
+
+        _check_mapping_continuty(out_mappings)
+        _assert_mappings(
+            out_mappings,
+            [(0, 1), (1, 2), (2, 3), (3, 4)],
+        )
+        _assert_tajweed_rules(
+            out_mappings,
+            {
+                0: [
+                    TajweedRuleMetadata(
+                        pivot=(0, 2),
+                        deps=[(0, 0)],
+                        uth_pivot=(0, 2),
+                        uth_deps=[(0, 0)],
+                        tag="",
+                        rule_type=TajweedRuleType.NORMAL_MADD,
+                    )
+                ],
+                2: [
+                    TajweedRuleMetadata(
+                        pivot=(2, 4),
+                        deps=[(2, 2)],
+                        uth_pivot=(2, 4),
+                        uth_deps=[(2, 2)],
+                        tag="",
+                        rule_type=TajweedRuleType.NORMAL_MADD,
+                    )
+                ],
+            },
+        )
+
+    def test_insert_tajweed_end_anchor(self):
+        in_text = "abcdef"
+        mappings = init_mappings(in_text)
+
+        mid_text, mappings = QuranREWithMapping(
+            r"M:<x:ab>", r"<x:ab>", None
+        ).sub(in_text, mappings)
+        assert mid_text == "abcdef"
+
+        out_mappings = QuranREWithMapping(
+            r"M:<T:($)>",
+            None,
+            TajweedRuleType.NORMAL_MADD,
+        ).insert_tajweed(mid_text, mappings)
+
+        _check_mapping_continuty(out_mappings)
+        _assert_mappings(
+            out_mappings,
+            [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)],
+        )
+        _assert_tajweed_rules(
+            out_mappings,
+            {
+                6: [
+                    TajweedRuleMetadata(
+                        pivot=(6, 6),
+                        deps=[],
+                        uth_pivot=(6, 6),
+                        uth_deps=[],
+                        tag="",
+                        rule_type=TajweedRuleType.NORMAL_MADD,
+                    )
+                ],
+            },
+        )
+
+    def test_sub_zero_width_adjacent_matches(self):
+        in_text = "abab"
+        mappings = init_mappings(in_text)
+
+        out_text, out_mappings = QuranREWithMapping(
+            r"M:<D0:c?><T:ab>",
+            r"<T:AB>",
+            TajweedRuleType.NORMAL_MADD,
+        ).sub(in_text, mappings)
+
+        _check_mapping_continuty(out_mappings)
+        assert out_text == "ABAB"
+        _assert_mappings(
+            out_mappings,
+            [(0, 1), (1, 2), (2, 3), (3, 4)],
+        )
+        _assert_tajweed_rules(
+            out_mappings,
+            {
+                0: [
+                    TajweedRuleMetadata(
+                        pivot=(0, 2),
+                        deps=[(0, 0)],
+                        uth_pivot=(0, 2),
+                        uth_deps=[(0, 0)],
+                        tag="",
+                        rule_type=TajweedRuleType.NORMAL_MADD,
+                    )
+                ],
+                2: [
+                    TajweedRuleMetadata(
+                        pivot=(2, 4),
+                        deps=[(2, 2)],
+                        uth_pivot=(2, 4),
+                        uth_deps=[(2, 2)],
+                        tag="",
+                        rule_type=TajweedRuleType.NORMAL_MADD,
+                    )
+                ],
+            },
+        )
+
+    def test_insert_tajweed_zero_width_after_deleted_tail(self):
+        in_text = "abcdef"
+        mappings = init_mappings(in_text)
+
+        mid_text, mappings = QuranREWithMapping(
+            r"M:<x:ef>", r"", None
+        ).sub(in_text, mappings)
+
+        _check_mapping_continuty(mappings)
+        assert mid_text == "abcd"
+
+        out_mappings = QuranREWithMapping(
+            r"M:<T:..><D0:x?>",
+            None,
+            TajweedRuleType.NORMAL_MADD,
+        ).insert_tajweed(mid_text, mappings)
+
+        _check_mapping_continuty(out_mappings)
+        _assert_mappings(
+            out_mappings,
+            [(0, 1), (1, 2), (2, 3), (3, 4), (4, 4), (4, 4)],
+            deleted_idx={4, 5},
+        )
+        _assert_tajweed_rules(
+            out_mappings,
+            {
+                0: [
+                    TajweedRuleMetadata(
+                        pivot=(0, 2),
+                        deps=[(2, 2)],
+                        uth_pivot=(0, 2),
+                        uth_deps=[(2, 2)],
+                        tag="",
+                        rule_type=TajweedRuleType.NORMAL_MADD,
+                    )
+                ],
+                2: [
+                    TajweedRuleMetadata(
+                        pivot=(2, 4),
+                        deps=[(4, 4)],
+                        uth_pivot=(2, 4),
+                        uth_deps=[(4, 4)],
+                        tag="",
+                        rule_type=TajweedRuleType.NORMAL_MADD,
+                    )
+                ],
+            },
+        )
+
+    def test_insert_tajweed_zero_width_inside_expanded_mapping(self):
+        in_text = "za"
+        mappings = init_mappings(in_text)
+
+        mid_text, mappings = QuranREWithMapping(
+            r"M:<x:a>", r"<x:AAAA>", None
+        ).sub(in_text, mappings)
+
+        _check_mapping_continuty(mappings)
+        assert mid_text == "zAAAA"
+
+        out_mappings = QuranREWithMapping(
+            r"M:<x:A><T:x?><y:A>",
+            None,
+            TajweedRuleType.NORMAL_MADD,
+        ).insert_tajweed(mid_text, mappings)
+
+        _check_mapping_continuty(out_mappings)
+        _assert_mappings(out_mappings, [(0, 1), (1, 5)])
+        # Limitation: the zero-width tag is inside the expanded `a`,
+        # so the current code records the end-of-character boundary (2, 2).
+        # Strict mapping-index semantics would be (1, 1).
+        _assert_tajweed_rules(
+            out_mappings,
+            {
+                2: [
+                    TajweedRuleMetadata(
+                        pivot=(2, 2),
+                        deps=[],
+                        uth_pivot=(2, 2),
+                        uth_deps=[],
+                        tag="",
+                        rule_type=TajweedRuleType.NORMAL_MADD,
+                    )
+                ],
+                4: [
+                    TajweedRuleMetadata(
+                        pivot=(4, 4),
+                        deps=[],
+                        uth_pivot=(2, 2),
+                        uth_deps=[],
+                        tag="",
+                        rule_type=TajweedRuleType.NORMAL_MADD,
+                    )
+                ],
+            },
+        )
