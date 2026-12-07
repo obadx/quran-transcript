@@ -1,6 +1,7 @@
 import pytest
 
 from quran_transcript import (
+    Aya,
     MoshafAttributes,
     ReciterError,
     chunck_phonemes,
@@ -51,7 +52,7 @@ def moshaf_meem():
     ],
 )
 def test_explain_error_cases(uthmani_text, predicted_text, moshaf):
-    ref_ph_out = quran_phonetizer(uthmani_text, moshaf)
+    ref_ph_out = quran_phonetizer(uthmani_text, moshaf, remove_spaces=True)
     print(uthmani_text)
     print(predicted_text)
     errors = explain_error(
@@ -73,7 +74,7 @@ def test_error_pattern_dominates_generic_errors_in_its_span(moshaf):
     uthmani_text = "مَن يَعْمَلْ"
     predicted_text = "مَنيَعمَل"
 
-    ref_ph_out = quran_phonetizer(uthmani_text, moshaf)
+    ref_ph_out = quran_phonetizer(uthmani_text, moshaf, remove_spaces=True)
     errors = explain_error(
         uthmani_text=uthmani_text,
         ref_ph_text=ref_ph_out.phonemes,
@@ -101,7 +102,7 @@ def test_normal_madd_rule_is_attached_to_the_last_phoneme_group(moshaf):
     uthmani_text = "قَالُوٓا۟"
     predicted_text = "قَاالُۥ"
 
-    ref_ph_out = quran_phonetizer(uthmani_text, moshaf)
+    ref_ph_out = quran_phonetizer(uthmani_text, moshaf, remove_spaces=True)
     ref_ph_groups = chunck_phonemes(ref_ph_out.phonemes)
 
     rules = get_ref_phonetic_groups_tajweed_rules(
@@ -138,6 +139,50 @@ def test_normal_madd_rule_is_attached_to_the_last_phoneme_group(moshaf):
     assert err.ref_tajweed_rules[0].rule_type == TajweedRuleType.NORMAL_MADD
     assert err.ref_tajweed_rules[0].ph_pivot == (6, 8)
     assert err.ref_tajweed_rules[0].uth_pivot == (5, 6)
+
+
+def test_pivotless_rules_do_not_leak_into_the_last_phoneme_group(moshaf):
+    """Rules whose pivot was rejected by ``insert_tajweed_cond`` must not be
+    attached to the last phoneme group through the metadata list's ``-1``
+    index.
+
+    This is the Aya(7, 37) case: the IDGHAM_KAMEL dependency at ``هُم مِّنَ``
+    and the TASHDEED dependency at ``ٱللَّهِ`` used to be stored at the last
+    metadata index and were reported as extra errors on the final ``ب``.
+    """
+    uthmani_text = Aya(7, 37).get_by_imlaey_words(0, 15).uthmani
+    predicted_text = (
+        "فَمَنءَظلَمُمِممممَنِفتَرَااعَلَللَااهِكَذِبَنءَوكَذذَبَبِ"
+        "ءَاايَااتِهِۦۦۦۦءُلَااءِكَيَنَاالُهُمنَصِۦۦبُهُممممِنَلكِتَاااب"
+    )
+
+    ref_ph_out = quran_phonetizer(uthmani_text, moshaf, remove_spaces=True)
+
+    assert all(
+        rule.pivot[0] != -1
+        for rules in ref_ph_out.mappings.ph_to_taj_rule_metas
+        for rule in rules
+    )
+
+    errors = explain_error(
+        uthmani_text=uthmani_text,
+        ref_ph_text=ref_ph_out.phonemes,
+        predicted_ph_text=predicted_text,
+        mappings=ref_ph_out.mappings,
+    )
+
+    assert [
+        (err.uthmani_pos, err.expected_ph, err.preditected_ph) for err in errors
+    ] == [
+        ((93, 94), "اااا", "اا"),
+        ((137, 138), "اااا", "ااا"),
+        ((138, 139), "بڇ", "ب"),
+    ]
+    assert [rule.rule_type for err in errors for rule in err.ref_tajweed_rules] == [
+        TajweedRuleType.MOTTASEL_MADD,
+        TajweedRuleType.AARED_MADD,
+        TajweedRuleType.QALQALAH,
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -920,7 +965,7 @@ API_GROUND_TRUTH = [
             {
                 "error_type": 'tajweed',
                 "speech_error_type": 'replace',
-                "uthmani_pos": (11, 13),
+                "uthmani_pos": (12, 14),
                 "ph_pos": (11, 13),
                 "expected_ph": 'هُ',
                 "preditected_ph": 'ااهُ',
@@ -968,19 +1013,85 @@ API_GROUND_TRUTH = [
             {
                 "error_type": 'tajweed',
                 "speech_error_type": 'replace',
-                "uthmani_pos": (8, 9),
+                "uthmani_pos": (10, 11),
                 "ph_pos": (8, 9),
                 "expected_ph": 'ل',
                 "preditected_ph": 'ااءَل',
                 "expected_len": -1,
                 "predicted_len": -1,
-                "ref_rules": ['DELETE_FIRST_ILTIQAA_SAKENAYN'],
+                "ref_rules": ['DELETE_FIRST_ILTIQAA_SAKENAYN', 'HAMZAT_WASL_DELETE'],
                 "inserted_rules": [],
                 "replaced_rules": ['NORMAL_MADD'],
                 "missing_rules": [],
             },
+            {
+                "error_type": 'tajweed',
+                "speech_error_type": 'replace',
+                "uthmani_pos": (10, 11),
+                "ph_pos": (8, 9),
+                "expected_ph": 'ل',
+                "preditected_ph": 'ءَل',
+                "expected_len": -1,
+                "predicted_len": -1,
+                "ref_rules": ['DELETE_FIRST_ILTIQAA_SAKENAYN', 'HAMZAT_WASL_DELETE'],
+                "inserted_rules": ['HAMZAT_WASL_INSERT'],
+                "replaced_rules": [],
+                "missing_rules": [],
+            },
         ],
         id='iltiqaa-sakenayn',
+    ),
+
+    # آخر مثال في tests/test_explain_error_api.py
+    pytest.param(
+        'فَمَنْ أَظْلَمُ مِمَّنِ ٱفْتَرَىٰ عَلَى ٱللَّهِ كَذِبًا أَوْ كَذَّبَ بِـَٔايَـٰتِهِۦٓ أُو۟لَـٰٓئِكَ يَنَالُهُمْ نَصِيبُهُم مِّنَ ٱلْكِتَـٰبِ',
+        'فَمَنءَظلَمُمِممممَنِفتَرَااعَلَللَااهِكَذِبَنءَوكَذذَبَبِءَاايَااتِهِۦۦۦۦءُلَااءِكَيَنَاالُهُمنَصِۦۦبُهُممممِنَلكِتَاااب',
+        False,  # meem_mokhfah
+        [
+            {
+                "error_type": 'tajweed',
+                "speech_error_type": 'replace',
+                "uthmani_pos": (93, 94),
+                "ph_pos": (78, 82),
+                "expected_ph": 'اااا',
+                "preditected_ph": 'اا',
+                "expected_len": 4,
+                "predicted_len": 2,
+                "ref_rules": ['MOTTASEL_MADD'],
+                "inserted_rules": [],
+                "replaced_rules": [],
+                "missing_rules": [],
+            },
+            {
+                "error_type": 'tajweed',
+                "speech_error_type": 'replace',
+                "uthmani_pos": (137, 138),
+                "ph_pos": (119, 123),
+                "expected_ph": 'اااا',
+                "preditected_ph": 'ااا',
+                "expected_len": 4,
+                "predicted_len": 3,
+                "ref_rules": ['AARED_MADD'],
+                "inserted_rules": [],
+                "replaced_rules": [],
+                "missing_rules": [],
+            },
+            {
+                "error_type": 'tajweed',
+                "speech_error_type": 'replace',
+                "uthmani_pos": (138, 139),
+                "ph_pos": (123, 125),
+                "expected_ph": 'بڇ',
+                "preditected_ph": 'ب',
+                "expected_len": -1,
+                "predicted_len": -1,
+                "ref_rules": ['QALQALAH'],
+                "inserted_rules": [],
+                "replaced_rules": [],
+                "missing_rules": ['QALQALAH'],
+            },
+        ],
+        id='aya-7-37-last-api-case',
     ),
 
     # GROUND TRUTH END
@@ -1000,7 +1111,11 @@ def test_explain_error_api_ground_truth(
     moshaf_meem,
 ):
     moshaf_ = moshaf_meem if meem_mokhfah else moshaf
-    ref_ph_out = quran_phonetizer(uthmani_text, moshaf_)
+    ref_ph_out = quran_phonetizer(
+        uthmani_text,
+        moshaf_,
+        remove_spaces=True,
+    )
     errors = explain_error(
         uthmani_text=uthmani_text,
         ref_ph_text=ref_ph_out.phonemes,

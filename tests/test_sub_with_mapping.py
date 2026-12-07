@@ -1,8 +1,6 @@
 import pprint
 from time import perf_counter_ns
 
-from pyinstrument import Profiler
-
 from quran_transcript import Aya, MoshafAttributes
 from quran_transcript.phonetics.phonetizer import quran_phonetizer
 
@@ -74,37 +72,40 @@ if __name__ == "__main__":
 
     # uth_text = "سَوَآءٌ عَلَيْهِمْ"
 
-    # profiler = Profiler()
-    # profiler.start()
+    uth_text = (
+        "فَمَنْ أَظْلَمُ مِمَّنِ ٱفْتَرَىٰ عَلَى ٱللَّهِ كَذِبًا أَوْ كَذَّبَ بِـَٔايَٰتِهِۦٓ ۚ أُو۟لَٰٓئِكَ يَنَالُهُمْ نَصِيبُهُم مِّنَ ٱلْكِتَٰبِ"
+    )
+    uth_text = Aya(16, 48).get().uthmani
+    uth_text = Aya(7, 37).get_by_imlaey_words(0, 15).uthmani
+
     start = perf_counter_ns()
-    for _ in range(1000):
+    for _ in range(1):
         ph_out = quran_phonetizer(uth_text, moshaf)
     end = perf_counter_ns()
-    # profiler.stop()
     ph_text = ph_out.phonemes
     print(uth_text)
-    # print(ph_out.phonemes)
-    # print(ph_out.mappings)
-    # print("*" * 40)
-    # for idx, uth_c in enumerate(uth_text):
-    #     print(f"UTH_IDX: `{idx}`, SPAN: `{ph_out.mappings[idx].pos}`")
-    #     ph_c = ""
-    #     mapping = ph_out.mappings[idx]
-    #     ph_c = ph_text[mapping.pos[0] : mapping.pos[1]]
-    #     print(f"UTH: `{uth_c}` -> PH: `{ph_c}`")
-    #     ph_start, ph_end = ph_out.mappings[idx].pos
-    #     pprint.pp(ph_out.mappings.ph_to_taj_rule_metas[ph_start:ph_end])
-    #
-    #     print("-" * 40)
-    #
-    # print("*" * 40)
-    # print("Phonetic Mapping")
-    # for idx, ph in enumerate(ph_out.phonemes):
-    #     print(f"Phoneme: `{ph}`")
-    #     pprint.pp(ph_out.mappings.ph_to_taj_rule_metas[idx])
-    #     print("-" * 40)
+    print(ph_out.phonemes)
+    print(ph_out.mappings)
+    print("*" * 40)
+    for idx, uth_c in enumerate(uth_text):
+        print(f"UTH_IDX: `{idx}`, SPAN: `{ph_out.mappings[idx].pos}`")
+        ph_c = ""
+        mapping = ph_out.mappings[idx]
+        ph_c = ph_text[mapping.pos[0] : mapping.pos[1]]
+        print(f"UTH: `{uth_c}` -> PH: `{ph_c}`")
+        ph_start, ph_end = ph_out.mappings[idx].pos
+        pprint.pp(ph_out.mappings.ph_to_taj_rule_metas[ph_start:ph_end])
 
-    # print(profiler.output_text(unicode=True, color=True, show_all=True))
+        print("-" * 40)
+
+    print("*" * 40)
+    print("Phonetic Mapping")
+    for idx, ph in enumerate(ph_out.phonemes):
+        print(f"Phoneme: `{ph}`")
+        pprint.pp(ph_out.mappings.ph_to_taj_rule_metas[idx])
+        print("-" * 40)
+    print("Last rules")
+    pprint.pp(ph_out.mappings.ph_to_taj_rule_metas[len(ph_out.phonemes)])
 
     print(f"Total Time (ns): {end - start}")
     print(f"Total Time (s): {(end - start) / 1e9}")

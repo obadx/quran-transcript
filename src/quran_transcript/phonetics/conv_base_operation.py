@@ -715,15 +715,46 @@ class PhonetizerMappings:
         | None,
         tajweed_rule_tag: str,
     ) -> None:
+        """Insert the mapping parts of one matched Tajweed tag.
+
+        This is called once for every ``T`` (pivot) or ``D`` (dependency) tag,
+        after the mapping shifts for that tag have been applied.
+
+        A pivot and all its dependencies share ``parsed_taj_rule_tag``. A new
+        rule id is generated at the start of each rule occurrence: at the
+        pivot (``dep_idx == -1``) when the pivot comes first in the pattern,
+        or at dependency zero (``dep_idx == 0``) when dependencies come first.
+        All parts of the same occurrence reuse that id.
+
+        ``insert_tajweed_cond`` is evaluated separately for every part using
+        the existing pivot rules found at ``old_ph_pos_start`` (input text)
+        and ``new_ph_pos_start`` (output text). Those positions differ between
+        parts, so the condition can pass for one part and fail for another.
+        A dependency that comes before the pivot can therefore be inserted
+        even if the pivot is rejected later. This leaves an incomplete rule
+        with dependency parts but no ``PIVOT_START`` part (its pivot stays
+        ``(-1, -1)``). Already inserted parts are not rolled back. Such
+        incomplete rules are ignored by
+        :meth:`get_ph_to_tajweed_rule_metadata`.
+
+        On success, two parts are inserted for the tag: ``*_START`` at
+        ``new_ph_pos_start`` and ``*_END`` at ``new_ph_pos_end``. For
+        ``dep_idx == -1`` they are ``PIVOT_START`` / ``PIVOT_END``; otherwise
+        ``DEP_START`` / ``DEP_END``. The Uthmani positions are taken from
+        ``old_uth_start`` and ``old_uth_end``.
+
+        .. warning::
+            Call this only after the shifts for the current tag have been
+            applied; the inserted positions are in the new phonetic space.
         """
-        WARN: insert is assumed to be called after shift
-        """
-        # WARN: insert is assumed to be called after shift
 
         if tajweed_rule_type is None:
             return
 
-        # Generating diffrrent id of evey ocuurance of the tajweed rule in the same text
+        # A new rule occurrence starts either at its pivot (when the pivot is
+        # the first tag in the pattern) or at D0 (when dependencies come
+        # first). Generate a fresh id so every part of this occurrence shares
+        # it and the next occurrence gets a different one.
         if parsed_taj_rule_tag not in self._taj_to_first_to_watch:
             if dep_idx == -1:
                 self._taj_to_first_to_watch[parsed_taj_rule_tag] = "TAJ"
@@ -736,6 +767,10 @@ class PhonetizerMappings:
         ):
             self._taj_to_id[parsed_taj_rule_tag] = str(uuid4())
 
+        # NOTE: the condition is checked per part, not once per rule. It can
+        # change between the pivot and a dependency because each part is
+        # checked at a different position. A dep-before-pivot occurrence may
+        # therefore be inserted partially; see the method docstring.
         if insert_tajweed_cond is None:
             cond = True
         else:
@@ -816,7 +851,13 @@ class PhonetizerMappings:
         taj_ids = list(taj_to_meta.keys())
         for taj_id in taj_ids:
             taj_meta = taj_to_meta.pop(taj_id)
-            ph_to_taj_rules[taj_meta.pivot[0]].append(taj_meta)
+            # A rule with pivot (-1, -1) has no PIVOT_START part: the pivot
+            # was rejected by insert_tajweed_cond after a dependency had
+            # already been inserted (see insert_tajweed_rule_part). Skip it
+            # instead of indexing with -1, which would attach it to the last
+            # phoneme.
+            if taj_meta.pivot[0] != -1:
+                ph_to_taj_rules[taj_meta.pivot[0]].append(taj_meta)
         return ph_to_taj_rules
 
     @property

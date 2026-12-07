@@ -21,6 +21,7 @@ TESTS_DIR = pathlib.Path(__file__).parent
 sys.path.insert(0, str(TESTS_DIR))
 
 from quran_transcript import (
+    Aya,
     MoshafAttributes,
     explain_error,
     quran_phonetizer,
@@ -248,6 +249,14 @@ CASES = [
         "وَقَالَا ٱلْحَمْدُ",
         "وَقَاالَااءَلحَمدڇ",
     ),
+    (
+        "aya-7-37-last-api-case",
+        "# آخر مثال في tests/test_explain_error_api.py",
+        False,
+        Aya(7, 37).get_by_imlaey_words(0, 15).uthmani,
+        "فَمَنءَظلَمُمِممممَنِفتَرَااعَلَللَااهِكَذِبَنءَوكَذذَبَبِ"
+        "ءَاايَااتِهِۦۦۦۦءُلَااءِكَيَنَاالُهُمنَصِۦۦبُهُممممِنَلكِتَاااب",
+    ),
 ]
 
 
@@ -269,7 +278,11 @@ def _render_row(case: tuple) -> list[str]:
     moshaf_ = MOSHAF_MEEM if meem_mokhfah else MOSHAF
 
     try:
-        ref_ph_out = quran_phonetizer(uthmani_text, moshaf_)
+        ref_ph_out = quran_phonetizer(
+            uthmani_text,
+            moshaf_,
+            remove_spaces=True,
+        )
         errors = explain_error(
             uthmani_text=uthmani_text,
             ref_ph_text=ref_ph_out.phonemes,

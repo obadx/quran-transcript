@@ -1571,6 +1571,102 @@ class TestSubWithTaggedMappingTajweed:
             },
         )
 
+    def test_blocked_pivot_ignores_dependency_after_it(self):
+        """A blocked pivot must not leave a dependency-only rule in metadata.
+
+        ``insert_tajweed_cond`` is checked per part. The pivot is rejected
+        first, but the dependency that comes after it would otherwise still
+        be inserted. The rule has deps but no pivot, so the metadata filter
+        must not store it at index ``-1``.
+        """
+        in_text = "abc"
+        mappings = init_mappings(in_text)
+
+        # Existing LAZIM_MADD on b: pivot=(1, 2)
+        mid_text, mappings = QuranREWithMapping(
+            r"M:<T:b>",
+            r"<T:b>",
+            TajweedRuleType.LAZIM_MADD,
+        ).sub(in_text, mappings)
+
+        out_text, out_mappings = QuranREWithMapping(
+            r"M:<T:b><D0:c>",
+            r"<T:b><D0:c>",
+            TajweedRuleType.NORMAL_MADD,
+            insert_taj_cond=lambda rules, _: (
+                TajweedRuleType.LAZIM_MADD not in rules
+            ),
+        ).sub(mid_text, mappings)
+
+        _check_mapping_continuty(out_mappings)
+        assert out_text == "abc"
+        _assert_mappings(
+            out_mappings,
+            [(0, 1), (1, 2), (2, 3)],
+        )
+        _assert_tajweed_rules(
+            out_mappings,
+            {
+                1: [
+                    TajweedRuleMetadata(
+                        pivot=(1, 2),
+                        deps=[],
+                        uth_pivot=(1, 2),
+                        uth_deps=[],
+                        tag="",
+                        rule_type=TajweedRuleType.LAZIM_MADD,
+                    )
+                ],
+            },
+        )
+
+    def test_blocked_pivot_ignores_dependency_before_it(self):
+        """A dependency before a rejected pivot must not become metadata.
+
+        This is the real IDGHAM_KAMEL / IDGHAM_MEEM case: D0 is inserted
+        first, then the pivot is rejected by ``insert_tajweed_cond``.
+        """
+        in_text = "abc"
+        mappings = init_mappings(in_text)
+
+        # Existing LAZIM_MADD on b: pivot=(1, 2)
+        mid_text, mappings = QuranREWithMapping(
+            r"M:<T:b>",
+            r"<T:b>",
+            TajweedRuleType.LAZIM_MADD,
+        ).sub(in_text, mappings)
+
+        out_text, out_mappings = QuranREWithMapping(
+            r"M:<D0:a><T:b>",
+            r"<D0:a><T:b>",
+            TajweedRuleType.NORMAL_MADD,
+            insert_taj_cond=lambda rules, _: (
+                TajweedRuleType.LAZIM_MADD not in rules
+            ),
+        ).sub(mid_text, mappings)
+
+        _check_mapping_continuty(out_mappings)
+        assert out_text == "abc"
+        _assert_mappings(
+            out_mappings,
+            [(0, 1), (1, 2), (2, 3)],
+        )
+        _assert_tajweed_rules(
+            out_mappings,
+            {
+                1: [
+                    TajweedRuleMetadata(
+                        pivot=(1, 2),
+                        deps=[],
+                        uth_pivot=(1, 2),
+                        uth_deps=[],
+                        tag="",
+                        rule_type=TajweedRuleType.LAZIM_MADD,
+                    )
+                ],
+            },
+        )
+
 
 # ----------------------------------------------------------------------
 # QuranREWithMapping.insert_tajweed

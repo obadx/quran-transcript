@@ -1,4 +1,5 @@
 from quran_transcript import (
+    Aya,
     MoshafAttributes,
     ReciterError,
     explain_error,
@@ -261,6 +262,12 @@ if __name__ == "__main__":
     # # القلقة
     # uthmani_text = "وَٱلْحَمْدُ"
     # predicted_text = "وَلحَمد"
+
+    uthmani_text = Aya(67, 16).get_by_imlaey_words(0, 8).uthmani
+    predicted_text = "ءَمءَمِںںںتُممممَنفِسسَمَااءِءَييَخسِفَبِكُمُلءَرض"
+
+    # uthmani_text = Aya(7, 37).get_by_imlaey_words(0, 15).uthmani
+    # predicted_text = "فَمَنءَظلَمُمِممممَنِفتَرَااعَلَللَااهِكَذِبَنءَوكَذذَبَبِءَاايَااتِهِۦۦۦۦءُلَااءِكَيَنَاالُهُمنَصِۦۦبُهُممممِنَلكِتَاااب"
 
     ref_ph_out = quran_phonetizer(uthmani_text, moshaf, remove_spaces=True)
     errors = explain_error(
