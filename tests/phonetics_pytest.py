@@ -1,9 +1,12 @@
+import json
+import lzma
 import os
 import re
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
 from functools import partial
 from math import ceil
+from pathlib import Path
 from typing import Literal
 
 import pytest
@@ -3827,6 +3830,57 @@ def test_quran_phonetizer_strees_test(quran_segs_phonetized_with_constat_moshaf)
             print(q_seg)
             print(out_text)
             raise ValueError()
+
+
+GOLDEN_PH_OUT = (
+    Path(__file__).parent / "quran-test-data" / "mualem_golden_ph.json.xz"
+)
+
+
+@pytest.mark.stress
+def test_golden_ph_out_matches_current_code(
+    quran_segs_phonetized_with_constat_moshaf,
+):
+    """Check every Quran entry against the frozen 0.6.4 golden output.
+
+    The golden xz file is decompressed in memory only; nothing is written
+    to disk.
+    """
+    _, ph_outs = quran_segs_phonetized_with_constat_moshaf
+
+    with lzma.open(GOLDEN_PH_OUT, "rt", encoding="utf-8") as f:
+        golden = json.load(f)
+
+    assert len(golden) == len(ph_outs), (
+        f"golden has {len(golden)} entries, current has {len(ph_outs)}"
+    )
+
+    for idx, (expected, actual) in enumerate(zip(golden, ph_outs, strict=True)):
+        assert expected["ph"] == actual.phonemes, (
+            f"ph mismatch at index {idx}:\n"
+            f"expected: {expected['ph']}\n"
+            f"actual:   {actual.phonemes}"
+        )
+
+        expected_sifat = expected["sifat"]
+        assert len(expected_sifat) == len(actual.sifat), (
+            f"sifat count mismatch at index {idx}: "
+            f"{len(expected_sifat)} != {len(actual.sifat)}"
+        )
+
+        for sifa_idx, (exp, act) in enumerate(
+            zip(expected_sifat, actual.sifat, strict=True)
+        ):
+            act_dump = act.model_dump()
+            if exp != act_dump:
+                diff = {
+                    key: (exp[key], act_dump[key])
+                    for key in exp
+                    if exp[key] != act_dump[key]
+                }
+                pytest.fail(
+                    f"sifa mismatch at entry {idx}, sifa {sifa_idx}: {diff}"
+                )
 
 
 @pytest.mark.parametrize(
