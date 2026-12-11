@@ -21,7 +21,7 @@ class TajweedRuleType(IntEnum):
     SKOON_MOSTATEEL_MID_DELETE = auto()
     SKOON_MOSTATEEL_END_ADD = auto()
 
-    TANWEEN_FATH_MID_DELETE = auto()
+    TANWEEN_FATH_ALIF_MID_DELETE = auto()
     TANWEEN_FATAH_FOR_HAA_TANEETH_PAUSE = auto()
 
     # النون الساكنة والتنوين
@@ -40,6 +40,7 @@ class TajweedRuleType(IntEnum):
     MOSHADAD_MEEM = auto()
 
     IDGHAM_KAMEL = auto()
+    IDGHAM_NAQIS = auto()
     IZHAR = auto()
     TASHDEED = auto()
 
@@ -345,14 +346,14 @@ class SkoonMostateelEndAddRule(DescriptiveTajweedRule):
 @dataclass
 class TanweenFathMidDeleteRule(DescriptiveTajweedRule):
     name: MultiLangText = MultiLangText(
-        ar="حذف تنوين الفتح في الوسط",
-        en="Tanween Fath Mid Delete",
+        ar="حذف ألف تنوين الفتح في الوسط",
+        en="Tanween Fath Alif Mid Delete",
     )
     description: MultiLangText = MultiLangText(
         ar="",
         en="",
     )
-    rule_type: TajweedRuleType = TajweedRuleType.TANWEEN_FATH_MID_DELETE
+    rule_type: TajweedRuleType = TajweedRuleType.TANWEEN_FATH_ALIF_MID_DELETE
 
 
 @dataclass
@@ -524,6 +525,19 @@ class IdghamKamelRule(TajweedRule):
             if c not in phg.residuals:
                 pred_len += 1
         return pred_len
+
+
+@dataclass
+class IdghamNaqisRule(DescriptiveTajweedRule):
+    name: MultiLangText = MultiLangText(
+        ar="إدغام ناقص",
+        en="Idgham Naqis",
+    )
+    description: MultiLangText = MultiLangText(
+        ar="",
+        en="",
+    )
+    rule_type: TajweedRuleType = TajweedRuleType.IDGHAM_NAQIS
 
 
 @dataclass
@@ -732,7 +746,7 @@ TAJ_TYPE_TO_RULE = {
     TajweedRuleType.SKOON_MOSTADEER_DELETE: SkoonMostadeerDeleteRule(),
     TajweedRuleType.SKOON_MOSTATEEL_MID_DELETE: SkoonMostateelMidDeleteRule(),
     TajweedRuleType.SKOON_MOSTATEEL_END_ADD: SkoonMostateelEndAddRule(),
-    TajweedRuleType.TANWEEN_FATH_MID_DELETE: TanweenFathMidDeleteRule(),
+    TajweedRuleType.TANWEEN_FATH_ALIF_MID_DELETE: TanweenFathMidDeleteRule(),
     TajweedRuleType.TANWEEN_FATAH_FOR_HAA_TANEETH_PAUSE: (
         TanweenFatahForHaaTaneethPauseRule()
     ),
@@ -746,6 +760,7 @@ TAJ_TYPE_TO_RULE = {
     TajweedRuleType.MOSHADAD_NOON: MoshadadNoonRule(),
     TajweedRuleType.MOSHADAD_MEEM: MoshadadMeemRule(),
     TajweedRuleType.IDGHAM_KAMEL: IdghamKamelRule(),
+    TajweedRuleType.IDGHAM_NAQIS: IdghamNaqisRule(),
     TajweedRuleType.TASHDEED: TashdeedlRule(),
     TajweedRuleType.IZHAR: IzharRule(),
     TajweedRuleType.KASR_TANWEEN_ILTIQAA_SAKENAYN: KasrTanweenIltiqaaSakenaynRule(),
