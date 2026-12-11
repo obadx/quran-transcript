@@ -797,6 +797,17 @@ def test_enlarge_small_letters(
                 madd_aared_len=4,
             ),
         ),
+        (
+            "مِنۢ",
+            "مِن",
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
     ],
 )
 def test_clean_end(in_text: str, target_text: str, moshaf: MoshafAttributes):
@@ -3741,6 +3752,17 @@ def test_get_thrird_letter_in_verb_haraka(
                 madd_aared_len=4,
             ),
         ),
+        (
+            "مِنۢ",
+            "مِن",
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
     ],
 )
 def test_quran_phonetizer(in_text: str, target_text: str, moshaf: MoshafAttributes):
@@ -3832,9 +3854,7 @@ def test_quran_phonetizer_strees_test(quran_segs_phonetized_with_constat_moshaf)
             raise ValueError()
 
 
-GOLDEN_PH_OUT = (
-    Path(__file__).parent / "quran-test-data" / "mualem_golden_ph.json.xz"
-)
+GOLDEN_PH_OUT = Path(__file__).parent / "quran-test-data" / "mualem_golden_ph.json.xz"
 
 
 @pytest.mark.stress
@@ -3878,9 +3898,7 @@ def test_golden_ph_out_matches_current_code(
                     for key in exp
                     if exp[key] != act_dump[key]
                 }
-                pytest.fail(
-                    f"sifa mismatch at entry {idx}, sifa {sifa_idx}: {diff}"
-                )
+                pytest.fail(f"sifa mismatch at entry {idx}, sifa {sifa_idx}: {diff}")
 
 
 @pytest.mark.parametrize(
