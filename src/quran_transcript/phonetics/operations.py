@@ -408,14 +408,14 @@ class MaddAlewad(ConversionOperation):
         default_factory=lambda: [
             # remove from the middle
             QuranREWithMapping(
-                f"M:<r0:({uth.tanween_fath_modgham}|{uth.tanween_fath_iqlab}|{uth.tanween_fath_mothhar})><T:{uth.alif}><r1:({uth.space}|$)>",
+                f"M:<r0:({uth.tanween_fath_modgham}|{uth.tanween_fath_iqlab}|{uth.tanween_fath_mothhar})><T:{uth.alif}><r1:({uth.space})>",
                 r"<r0:\1><r1:\2>",
-                None,
+                TajweedRuleType.TANWEEN_FATH_ALIF_MID_DELETE,
             ),
             # convert to alif at the end
             QuranREWithMapping(
-                f"M:<T:{uth.tanween_fath}>[{uth.meem_iqlab}{uth.tanween_idhaam_dterminer}]?<D0:($)>",
-                f"<T:{uth.fatha}{uth.alif}><D0:\\1>",
+                f"M:<T:{uth.tanween_fath}>[{uth.meem_iqlab}{uth.tanween_idhaam_dterminer}]?<D0:({uth.alif}?$)>",
+                f"<T:{uth.fatha}{uth.alif}>",
                 TajweedRuleType.ELEWAD_MADD,
             ),
         ]
@@ -505,7 +505,7 @@ class CleanEnd(ConversionOperation):
     regs: list[QuranREWithMapping] = field(
         default_factory=lambda: [
             QuranREWithMapping(
-                f"M:({'|'.join([uth.fatha, uth.dama, uth.kasra, uth.tanween_dam_modgham, uth.tanween_dam_iqlab, uth.tanween_dam_mothhar, uth.tanween_kasr_modgham, uth.tanween_kasr_iqlab, uth.tanween_kasr_mothhar, uth.madd])})$",
+                f"M:({'|'.join([uth.fatha, uth.dama, uth.kasra, uth.tanween_dam_modgham, uth.tanween_dam_iqlab, uth.tanween_dam_mothhar, uth.tanween_kasr_modgham, uth.tanween_kasr_iqlab, uth.meem_iqlab, uth.tanween_idhaam_dterminer, uth.tanween_kasr_mothhar, uth.madd])})$",
                 r"",
                 None,
             ),
@@ -733,6 +733,21 @@ class PrepareGhonnaIdghamIqlab(ConversionOperation):
                 f"M:<T:{uth.noon}{uth.ras_haaa}>{uth.space}<D0:.[^{uth.ras_haaa}{uth.shadda}]>",
                 None,
                 TajweedRuleType.IZHAR_NOON,
+            ),
+            # ----------------------------------------------------
+            # الإدغام الناقص
+            # يقع في كلمة واحدة لاستثناء إدفام النون والياء بغنة
+            QuranREWithMapping(
+                f"M:<T:[{uth.pure_letters_without_yaa_and_waw_group}]><D0:[{uth.pure_letters_without_yaa_and_waw_group}]([{uth.harakat_group}]|$)>",
+                None,
+                TajweedRuleType.IDGHAM_NAQIS,
+                insert_taj_cond=lambda rules, _: all(
+                    r not in rules
+                    for r in (
+                        TajweedRuleType.IQLAB_NOON,
+                        TajweedRuleType.IKHFAA_NOON,
+                    )
+                ),
             ),
         ]
     )
