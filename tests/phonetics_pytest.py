@@ -2906,6 +2906,17 @@ def test_imala(in_text: str, target_text: str, moshaf: MoshafAttributes):
                 madd_aared_len=4,
             ),
         ),
+        (
+            "تَعَالَوْا۟",
+            "تَعَاالَوْ",
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
     ],
 )
 def test_madd(in_text: str, target_text: str, moshaf: MoshafAttributes):
@@ -3763,6 +3774,17 @@ def test_get_thrird_letter_in_verb_haraka(
                 madd_aared_len=4,
             ),
         ),
+        (
+            "تَعَالَوْا۟",
+            "تَعَاالَو",
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
     ],
 )
 def test_quran_phonetizer(in_text: str, target_text: str, moshaf: MoshafAttributes):
@@ -3861,7 +3883,7 @@ GOLDEN_PH_OUT = Path(__file__).parent / "quran-test-data" / "mualem_golden_ph.js
 def test_golden_ph_out_matches_current_code(
     quran_segs_phonetized_with_constat_moshaf,
 ):
-    """Check every Quran entry against the frozen 0.6.4 golden output.
+    """Check every Quran entry against the frozen golden output.
 
     The golden xz file is decompressed in memory only; nothing is written
     to disk.
