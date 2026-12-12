@@ -8,11 +8,11 @@ build-backend = "setuptools.build_meta"
 [project]
 license = "MIT"
 name = "quran-transcript"
-version = "0.7.4"
+version = "0.8.0"
 authors = [
   { name="Quran Muaalem Team", email="quran.muaalem@gmail.com" },
 ]
-description = "Quran Phonetic Script with addional quarnic utils"
+description = "Quran Phonetic Script with additional quarnic utils"
 readme = "README.md"
 dependencies = [
     "levenshtein>=0.27.1",
