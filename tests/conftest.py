@@ -110,10 +110,10 @@ def quran_segs_phonetized_with_constat_moshaf() -> tuple[
 ]:
     moshaf = MoshafAttributes(
         rewaya="hafs",
-        madd_monfasel_len=4,
+        madd_monfasel_len=3,
         madd_mottasel_len=4,
-        madd_mottasel_waqf=4,
-        madd_aared_len=4,
+        madd_mottasel_waqf=5,
+        madd_aared_len=6,
     )
     quran_segments = load_quran_segments()
     ph_outs = phonetize_parallel(quran_segments, moshaf)
