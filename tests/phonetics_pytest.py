@@ -820,7 +820,7 @@ def test_clean_end(in_text: str, target_text: str, moshaf: MoshafAttributes):
 
 
 @pytest.mark.stress
-def test_clean_end_stree_test(quran_segs_phonetized_with_constat_moshaf):
+def test_clean_end_strees_test(quran_segs_phonetized_with_constat_moshaf):
     quran_segments = quran_segs_phonetized_with_constat_moshaf[0]
     op = CleanEnd()
     moshaf = MoshafAttributes(
@@ -842,6 +842,33 @@ def test_clean_end_stree_test(quran_segs_phonetized_with_constat_moshaf):
             print(q_seg)
             print(out_text)
             print("\n" * 2)
+    if is_error:
+        raise ValueError()
+
+
+@pytest.mark.stress
+def test_clean_end_words_strees_test(quran_segs_phonetized_with_constat_moshaf):
+    op = CleanEnd()
+    moshaf = MoshafAttributes(
+        rewaya="hafs",
+        madd_monfasel_len=4,
+        madd_mottasel_len=4,
+        madd_mottasel_waqf=4,
+        madd_aared_len=4,
+    )
+
+    is_error = False
+    start_aya = Aya()
+    for aya in start_aya.get_ayat_after():
+        for word in aya.get().uthmani_words:
+            out_text, _ = op.apply(word, moshaf, None, mode="test")
+            if out_text[-1] not in (
+                alph.uthmani.letters_group + alph.uthmani.ras_haaa + alph.uthmani.shadda
+            ):
+                is_error = True
+                print(word)
+                print(out_text)
+                print("\n" * 2)
     if is_error:
         raise ValueError()
 
@@ -2928,6 +2955,17 @@ def test_imala(in_text: str, target_text: str, moshaf: MoshafAttributes):
                 madd_aared_len=4,
             ),
         ),
+        (
+            "نَمْلَةٌۭ يَـٰٓأَيُّهَا",
+            "نَمْلَتُيييَاااءَيُّهَاا",
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=3,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
     ],
 )
 def test_madd(in_text: str, target_text: str, moshaf: MoshafAttributes):
@@ -2964,8 +3002,8 @@ def test_madd(in_text: str, target_text: str, moshaf: MoshafAttributes):
             ),
         ),
         (
-            f"أَنَّهُ ٱلْحَقُّ مِن",
-            f"أَنَّهُ ٱلْحَقُّ مِن",
+            "أَنَّهُ ٱلْحَقُّ مِن",
+            "أَنَّهُ ٱلْحَقُّ مِن",
             MoshafAttributes(
                 rewaya="hafs",
                 madd_monfasel_len=4,
@@ -3807,6 +3845,17 @@ def test_get_thrird_letter_in_verb_haraka(
                 madd_aared_len=4,
             ),
         ),
+        (
+            "نَمْلَةٌۭ يَـٰٓأَيُّهَا",
+            "نَملَتُيييَااءَييُهَاا",
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=2,
+                madd_mottasel_len=5,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
     ],
 )
 def test_quran_phonetizer(in_text: str, target_text: str, moshaf: MoshafAttributes):
@@ -3876,7 +3925,6 @@ def test_quran_phonetizer_with_sura_idx(
 @pytest.mark.stress
 def test_quran_phonetizer_strees_test(quran_segs_phonetized_with_constat_moshaf):
     quran_segments = quran_segs_phonetized_with_constat_moshaf[0]
-    start_aya = Aya()
     moshaf = MoshafAttributes(
         rewaya="hafs",
         madd_monfasel_len=4,
@@ -3910,7 +3958,7 @@ def test_golden_ph_out_matches_current_code(
     The golden xz file is decompressed in memory only; nothing is written
     to disk.
     """
-    _, ph_outs = quran_segs_phonetized_with_constat_moshaf
+    q_segs, ph_outs = quran_segs_phonetized_with_constat_moshaf
 
     with lzma.open(GOLDEN_PH_OUT, "rt", encoding="utf-8") as f:
         golden = json.load(f)
@@ -3919,18 +3967,29 @@ def test_golden_ph_out_matches_current_code(
         f"golden has {len(golden)} entries, current has {len(ph_outs)}"
     )
 
-    for idx, (expected, actual) in enumerate(zip(golden, ph_outs, strict=True)):
-        assert expected["ph"] == actual.phonemes, (
-            f"ph mismatch at index {idx}:\n"
-            f"expected: {expected['ph']}\n"
-            f"actual:   {actual.phonemes}"
-        )
+    raise_err = False
+    for idx, (q_seg, expected, actual) in enumerate(
+        zip(q_segs, golden, ph_outs, strict=True)
+    ):
+        new_err = False
+        if expected["ph"] != actual.phonemes:
+            print(
+                f"uth:\n{q_seg}\n"
+                f"ph mismatch at index {idx}:\n"
+                f"expected:\n{expected['ph']}\n"
+                f"actual:\n{actual.phonemes}"
+            )
+            raise_err = True
+            new_err = True
 
         expected_sifat = expected["sifat"]
-        assert len(expected_sifat) == len(actual.sifat), (
-            f"sifat count mismatch at index {idx}: "
-            f"{len(expected_sifat)} != {len(actual.sifat)}"
-        )
+        if len(expected_sifat) != len(actual.sifat):
+            print(
+                f"sifat count mismatch at index {idx}: "
+                f"{len(expected_sifat)} != {len(actual.sifat)}"
+            )
+            raise_err = True
+            new_err = True
 
         for sifa_idx, (exp, act) in enumerate(
             zip(expected_sifat, actual.sifat, strict=True)
@@ -3942,7 +4001,14 @@ def test_golden_ph_out_matches_current_code(
                     for key in exp
                     if exp[key] != act_dump[key]
                 }
-                pytest.fail(f"sifa mismatch at entry {idx}, sifa {sifa_idx}: {diff}")
+                print(f"sifa mismatch at entry {idx}, sifa {sifa_idx}: {diff}")
+                raise_err = True
+                new_err = True
+
+        if new_err:
+            print("-" * 40)
+    if raise_err:
+        raise ValueError()
 
 
 @pytest.mark.parametrize(

@@ -967,9 +967,10 @@ class Madd(ConversionOperation):
         # المد المنفصل
         # ها ويا التنبيه
         # NOTE: Excluding هَاؤُمُ because it is مد متصل
+        # NOTE: in our script when idgam happens we drop the space of نَمْلَةٌۭ يَـٰٓأَيُّهَا -> نَملَتُيييَااءَييُهَاا
         self.monfasel_tanbih_regs = {
             length: QuranREWithMapping(
-                f"M:<r:((?:^|{uth.space}|(?:(?:^|{uth.space})[{uth.faa}{uth.waw}{uth.hamza}]{uth.fatha}))[{uth.yaa}{uth.haa}]{uth.fatha})><T:{uth.alif}>{uth.madd}<D0:({uth.hamza}.[^{uth.space}{uth.meem}])>",
+                f"M:<r:((?:^|{uth.space}|(?:(?:^|{uth.space})[{uth.faa}{uth.waw}{uth.hamza}]{uth.fatha}))[{uth.yaa}{uth.haa}]{uth.fatha}|{uth.yaa}{{3}}{uth.fatha})><T:{uth.alif}>{uth.madd}<D0:({uth.hamza}.[^{uth.space}{uth.meem}])>",
                 f"<r:\\1><T:{ph.alif * length}><D0:\\2>",
                 TajweedRuleType.MONFASEL_MADD,
             )
