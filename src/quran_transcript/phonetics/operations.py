@@ -730,13 +730,14 @@ class PrepareGhonnaIdghamIqlab(ConversionOperation):
                 TajweedRuleType.IZHAR_NOON,
             ),
             QuranREWithMapping(
-                f"M:<T:{uth.noon}{uth.ras_haaa}>{uth.space}<D0:.[^{uth.ras_haaa}{uth.shadda}]>",
+                f"M:<T:{uth.noon}{uth.ras_haaa}>{uth.space}<D0:.[^{uth.ras_haaa}{uth.shadda}{uth.pure_letters_without_yaa_and_waw_group}]>",
                 None,
                 TajweedRuleType.IZHAR_NOON,
             ),
             # ----------------------------------------------------
             # الإدغام الناقص
             # يقع في كلمة واحدة لاستثناء إدفام النون والياء بغنة
+            # TODO: we have to specific abouth what letters should be with idgham naqis
             QuranREWithMapping(
                 f"M:<T:[{uth.pure_letters_without_yaa_and_waw_group}]><D0:[{uth.pure_letters_without_yaa_and_waw_group}]([{uth.harakat_group}]|$)>",
                 None,
@@ -765,7 +766,7 @@ class IltiqaaAlsaknan(ConversionOperation):
         default_factory=lambda: [
             # كسر التنوين
             QuranREWithMapping(
-                f"M:<T:({uth.noon})><D0:{uth.ras_haaa}><D1:({uth.space}.[{uth.ras_haaa}{uth.shadda}])>",
+                f"M:<T:({uth.noon})><D0:{uth.ras_haaa}><D1:({uth.space}.[{uth.ras_haaa}{uth.shadda}{uth.pure_letters_without_yaa_and_waw_group}])>",
                 f"<T:\\1{uth.kasra}><D1:\\2>",
                 TajweedRuleType.KASR_TANWEEN_ILTIQAA_SAKENAYN,
             ),
