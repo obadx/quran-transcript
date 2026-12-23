@@ -185,6 +185,39 @@ def test_imlaey_to_uthmani(
     assert out_uth_str == exp_uth_text
 
 
+@pytest.mark.parametrize(
+    "aya, start, end, exp_uth_text",
+    [
+        # يا أيها
+        (Aya(2, 21), 0, 2, "يَـٰٓأَيُّهَا"),
+        # قال يا آدم
+        (Aya(2, 33), 0, 3, "قَالَ يَـٰٓـَٔادَمُ"),
+        # يا آدم
+        (Aya(2, 33), 1, 3, "يَـٰٓـَٔادَمُ"),
+    ],
+)
+def test_imlaey_to_uthmani_ends_with_merged_word(
+    aya: Aya, start: int, end: int, exp_uth_text: str
+):
+    """Two imlaey words mapped to the last uthmani word should not add a space"""
+    assert aya.imlaey_to_uthmani(WordSpan(start=start, end=end)) == exp_uth_text
+
+
+def test_imlaey_to_uthmani_no_residual_spaces():
+    """No starting, trailing or repeated spaces for all ayat of the Quran"""
+    for aya in Aya().get_ayat_after():
+        uth_aya = aya.get().uthmani
+        assert uth_aya == " ".join(uth_aya.split())
+
+        for end in range(1, len(aya.get().imlaey_words) + 1):
+            try:
+                uth_text = aya.imlaey_to_uthmani(WordSpan(start=0, end=end))
+            except PartOfUthmaniWord:
+                continue
+            assert uth_text == " ".join(uth_text.split())
+            assert uth_aya.startswith(uth_text)
+
+
 def test_exceptions_imlaey_to_uthmani_start():
     aya = Aya(68, 31)
     with pytest.raises(PartOfUthmaniWord):

@@ -874,17 +874,16 @@ class Aya(object):
                 f"The Imlay Word is part of uthmani word, Sura: `{self.sura_idx + 1}`, Aya: `{self.aya_idx + 1}`, Imlaey Wordspan: ({start}, {end}), Uthmai Aya: {self.join_prefix.join(uthmani_words)}"
             )
 
-        out_script = ""
+        # Many imlaey words can map to a single uthmani word (`يا أيها` -> `يَـٰٓأَيُّهَا`)
+        # so we join the uthmani words after removing the repeated ones to avoid
+        # having a trailing space
+        out_words = []
         prev_uth_idx = -1
         for idx in range(start, end):
             if prev_uth_idx != imlaey2uthmani[idx]:
-                out_script += uthmani_words[imlaey2uthmani[idx]]
-
-                # Adding space Except for end idx
-                if idx != end - 1:
-                    out_script += self.join_prefix
+                out_words.append(uthmani_words[imlaey2uthmani[idx]])
             prev_uth_idx = imlaey2uthmani[idx]
-        return out_script
+        return self.join_prefix.join(out_words)
 
     def _has_intersection(
         self, x: tuple[int, int] | None, y: tuple[int, int] | None
