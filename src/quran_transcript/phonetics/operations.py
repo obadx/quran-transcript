@@ -1155,8 +1155,23 @@ class Qalqla(ConversionOperation):
     arabic_name: str = "إضافة علامة القلقة"
     regs: list[QuranREWithMapping] = field(
         default_factory=lambda: [
+            # The qalqalah sign is mapped to the letter itself not to its shadda
+            # or skoon
+            # shadda at the end (the letter is doubled in `RemoveRasHaaAndShadda`)
             QuranREWithMapping(
-                f"M:<T:([{uth.qlqla_group}](?:{uth.shadda}$|{uth.ras_haaa}|$))>",
+                f"M:<T:([{uth.qlqla_group}])><D0:{uth.shadda}>$",
+                f"<T:\\1{ph.qlqla}><D0:{uth.shadda}>",
+                TajweedRuleType.QALQALAH,
+            ),
+            # skoon
+            QuranREWithMapping(
+                f"M:<T:([{uth.qlqla_group}])><D0:{uth.ras_haaa}>",
+                f"<T:\\1{ph.qlqla}>",
+                TajweedRuleType.QALQALAH,
+            ),
+            # the end without shadda
+            QuranREWithMapping(
+                f"M:<T:([{uth.qlqla_group}])>$",
                 f"<T:\\1{ph.qlqla}>",
                 TajweedRuleType.QALQALAH,
             ),
@@ -1174,6 +1189,15 @@ class RemoveRasHaaAndShadda(ConversionOperation):
     arabic_name: str = "حذف السكون والشدة م تكرار الحرف المشدد"
     regs: list[QuranREWithMapping] = field(
         default_factory=lambda: [
+            # shadda with qalqalah at the end (`قڇّ` -> `ققڇ`)
+            QuranREWithMapping(
+                f"M:<T:([{uth.qlqla_group}])><q:{ph.qlqla}><D0:{uth.shadda}>",
+                f"<T:\\1\\1><q:{ph.qlqla}>",
+                TajweedRuleType.TASHDEED,
+                insert_taj_cond=lambda rules, _: (
+                    TajweedRuleType.IDGHAM_KAMEL not in rules
+                ),
+            ),
             # shadda
             QuranREWithMapping(
                 f"M:<T:(.)><D0:{uth.shadda}>",
