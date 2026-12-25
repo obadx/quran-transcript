@@ -122,12 +122,21 @@ SPECIAL_RAA_PATTERNS = [
 
 RAA_REG = f"({uth.raa})[{uth.harakat_group}{uth.shadda}{uth.ras_haaa}{uth.imala_sign}]?"
 
+# NOTE: Tried my best not to use lookahed/lookbedind to be comptile with rust resgs but it affects correctness
+# which is not acceptable
 TARQEEQ_CASES = [
+    # الراء المكسروة أو المشددة بكسر
+    # 0 lookback
     f"({uth.raa}){uth.shadda}?[{uth.kasra}{uth.imala_sign}]",
-    f"{uth.kasra}({uth.raa})(?:{uth.ras_haaa}[^{phg.tafkheem}]|{uth.ras_haaa}$|$)",
-    f"{uth.kasra}[^{phg.tafkheem}]{uth.ras_haaa}({uth.raa})(?:{uth.ras_haaa}|$)",
-    f"{uth.kasra}{uth.yaa}({uth.raa})(?:{uth.ras_haaa}|$)",
-    f"{uth.fatha}{uth.yaa}{uth.ras_haaa}({uth.raa})(?:{uth.ras_haaa}|$)",
+    # رااء ساكنة قبلها مكسور وليس بعده حرف استعلاء
+    # 1 lookback
+    f"(?<={uth.kasra})({uth.raa})(?:{uth.ras_haaa}[^{phg.tafkheem}]|[{uth.ras_haaa}{uth.shadda}]$|$)",
+    # راء ساكنة قبلها ساكن غير متعلها قلها مكسور
+    # 3 lookback
+    f"(?<={uth.kasra}[^{phg.tafkheem}]{uth.ras_haaa})({uth.raa})(?:[{uth.ras_haaa}{uth.shadda}]|$)",
+    # راء ساكنة قلها ياء مدية أو لين
+    # 2/3 lookback
+    f"(?<=[{uth.kasra}{uth.fatha}]{uth.yaa}){uth.ras_haaa}?({uth.raa})(?:[{uth.ras_haaa}{uth.shadda}]|$)",
 ]
 TARQEEQ_REG = "|".join(f"(?:{c})" for c in TARQEEQ_CASES)
 

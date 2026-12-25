@@ -808,6 +808,17 @@ def test_enlarge_small_letters(
                 madd_aared_len=4,
             ),
         ),
+        (
+            "ٱلْبِرَّ",
+            "ٱلْبِرّ",
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
     ],
 )
 def test_clean_end(in_text: str, target_text: str, moshaf: MoshafAttributes):
@@ -3993,41 +4004,48 @@ def test_golden_ph_out_matches_current_code(
     for idx, (q_seg, expected, actual) in enumerate(
         zip(q_segs, golden, ph_outs, strict=True)
     ):
-        new_err = False
+        err_txt = ""
         if expected["ph"] != actual.phonemes:
-            print(
-                f"uth:\n{q_seg}\n"
-                f"ph mismatch at index {idx}:\n"
+            err_txt += (
+                "PHONEMES ERR\n"
                 f"expected:\n{expected['ph']}\n"
-                f"actual:\n{actual.phonemes}"
+                f"actual:\n{actual.phonemes}\n"
             )
             raise_err = True
-            new_err = True
 
         expected_sifat = expected["sifat"]
         if len(expected_sifat) != len(actual.sifat):
-            print(
+            err_txt += (
                 f"sifat count mismatch at index {idx}: "
-                f"{len(expected_sifat)} != {len(actual.sifat)}"
+                f"{len(expected_sifat)} != {len(actual.sifat)}\n"
             )
             raise_err = True
-            new_err = True
+        else:
+            mismatches = {}
+            for sifa_idx, (exp, act) in enumerate(
+                zip(expected_sifat, actual.sifat, strict=True)
+            ):
+                act_dump = act.model_dump()
+                if exp != act_dump:
+                    mismatches[sifa_idx] = "; ".join(
+                        f"{key}: expected={exp[key]!r}, actual={act_dump[key]!r}"
+                        for key in exp
+                        if exp[key] != act_dump[key]
+                    )
+                    raise_err = True
 
-        for sifa_idx, (exp, act) in enumerate(
-            zip(expected_sifat, actual.sifat, strict=True)
-        ):
-            act_dump = act.model_dump()
-            if exp != act_dump:
-                diff = {
-                    key: (exp[key], act_dump[key])
-                    for key in exp
-                    if exp[key] != act_dump[key]
-                }
-                print(f"sifa mismatch at entry {idx}, sifa {sifa_idx}: {diff}")
-                raise_err = True
-                new_err = True
+            if mismatches:
+                bad = ", ".join(str(i) for i in mismatches)
+                err_txt += f"sifa mismatch at entry {idx} (sifa {bad}):\nphonemes:\n"
+                for group_idx, sifa in enumerate(actual.sifat):
+                    line = f"  {group_idx}: {sifa.phonemes}"
+                    if group_idx in mismatches:
+                        line += f"  <-- sifa {group_idx}: {mismatches[group_idx]}"
+                    err_txt += line + "\n"
 
-        if new_err:
+        if err_txt:
+            print(f"uth:\n{q_seg}\nMismatch at index {idx}:\n")
+            print(err_txt)
             print("-" * 40)
     if raise_err:
         raise ValueError()
@@ -6529,6 +6547,72 @@ def test_alif_tafkheem_tarqeeq_finder(
         ),
         (
             "فَٱصْبِرْ",
+            ["moraqaq"],
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
+        (
+            "مُّسْتَمِرٌّۭ",
+            ["moraqaq"],
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
+        (
+            "ٱلْبِرَّ",
+            ["moraqaq"],
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
+        (
+            "قَوَارِيرَا۟",
+            ["moraqaq", "moraqaq"],
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
+        (
+            "ٱضْطُرِرْتُمْ",
+            ["moraqaq", "moraqaq"],
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
+        (
+            "حَرِيرٌۭ",
+            ["moraqaq", "moraqaq"],
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
+        (
+            "ٱلْبِرّ",
             ["moraqaq"],
             MoshafAttributes(
                 rewaya="hafs",
