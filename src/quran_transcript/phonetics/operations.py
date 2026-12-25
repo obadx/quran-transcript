@@ -1003,7 +1003,7 @@ class Madd(ConversionOperation):
                 QuranREWithMapping(
                     f"M:{madd_patt.pattern}{uth.madd}<D0:({uth.hamza}$)>",
                     f"<r:\\1><T:{length * madd_patt.target}><D0:\\2>",
-                    TajweedRuleType.MOTTASEL_MADD,
+                    TajweedRuleType.MOTTASEL_PAUSE_MADD,
                 )
                 for madd_patt in self.madd_map.values()
             ]

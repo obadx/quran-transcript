@@ -14,6 +14,7 @@ class TajweedRuleType(IntEnum):
     ELEWAD_MADD = auto()
     MONFASEL_MADD = auto()
     MOTTASEL_MADD = auto()
+    MOTTASEL_PAUSE_MADD = auto()
     LEEN_MADD = auto()
     AARED_MADD = auto()
 
@@ -272,6 +273,19 @@ class MottaselMaddRule(MaddRule):
         en="",
     )
     rule_type: TajweedRuleType = TajweedRuleType.MOTTASEL_MADD
+
+
+@dataclass
+class MottaselPauseMaddRule(MaddRule):
+    name: MultiLangText = MultiLangText(
+        ar="المد المتصل وقفا",
+        en="Mottasel Madd on Pause",
+    )
+    description: MultiLangText = MultiLangText(
+        ar="",
+        en="",
+    )
+    rule_type: TajweedRuleType = TajweedRuleType.MOTTASEL_PAUSE_MADD
 
 
 @dataclass
@@ -741,6 +755,7 @@ TAJ_TYPE_TO_RULE = {
     TajweedRuleType.ELEWAD_MADD: ElewadMaddRule(),
     TajweedRuleType.MONFASEL_MADD: MonfaselMaddRule(),
     TajweedRuleType.MOTTASEL_MADD: MottaselMaddRule(),
+    TajweedRuleType.MOTTASEL_PAUSE_MADD: MottaselPauseMaddRule(),
     TajweedRuleType.LEEN_MADD: LeenMaddRule(),
     TajweedRuleType.AARED_MADD: AaredMaddRule(),
     TajweedRuleType.SKOON_MOSTADEER_DELETE: SkoonMostadeerDeleteRule(),
