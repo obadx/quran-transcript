@@ -62,10 +62,8 @@ class MappingPos:
     * Whever update to the pos we ensure that delta unchanged
     """
 
-    # TODO: fill the uthmani tajweed rules
     start: int
     end: int  # pythonic exclusive end
-    tajweed_rules: list[TajweedRuleType] | None = None
     deleted: bool = False
     _block: _ShiftBlock | None = field(default=None, repr=False, compare=False)
 
@@ -304,6 +302,7 @@ class PhonetizerMappings:
         self._taj_parts = TajweedRulePartContainer()
         self._taj_to_first_to_watch: dict[str, Literal["TAJ", "DEP"]] = {}
         self._ph_to_taj_rules: list[list[TajweedRuleMetadata]] = []
+        self._uth_to_taj_rules: list[list[TajweedRuleMetadata]] = []
         self._ph_to_uth = []
 
         # Positions are shifted lazily per block. A range update only touches
@@ -812,14 +811,12 @@ class PhonetizerMappings:
         )
         self._taj_parts.finalize()
 
-    def get_ph_to_tajweed_rule_metadata(self) -> list[list[TajweedRuleMetadata]]:
+    def get_ph_to_tajweed_rule_metadata(
+        self,
+    ) -> tuple[list[list[TajweedRuleMetadata]], list[list[TajweedRuleMetadata]]]:
         """ """
 
         max_ph = self.uth_to_ph[-1].pos[1] if self.uth_to_ph else 0
-        ph_to_taj_rules: list[list[TajweedRuleMetadata]] = [
-            []
-            for _ in range(max_ph + 1)  # max + 1 to account to rules on deletion
-        ]
 
         taj_to_meta: dict[str, TajweedRuleMetadata] = {}
         for part in self._taj_parts:  # parts are yielded sorted by ph_idx
@@ -848,6 +845,17 @@ class PhonetizerMappings:
                     )
 
         # TODO: handel the deleted position tajweed rule as it will be repeated prev_pos, del_pos, nex_pos not here but this can be use for rules with deletion
+        ph_to_taj_rules: list[list[TajweedRuleMetadata]] = [
+            []
+            for _ in range(max_ph + 1)  # max + 1 to account to rules on deletion
+        ]
+        uth_to_taj_rules: list[list[TajweedRuleMetadata]] = [
+            []
+            for _ in range(
+                len(self.uth_to_ph) + 1
+            )  # max + 1 to account to rules on deletion
+        ]
+
         taj_ids = list(taj_to_meta.keys())
         for taj_id in taj_ids:
             taj_meta = taj_to_meta.pop(taj_id)
@@ -858,14 +866,27 @@ class PhonetizerMappings:
             # phoneme.
             if taj_meta.pivot[0] != -1:
                 ph_to_taj_rules[taj_meta.pivot[0]].append(taj_meta)
-        return ph_to_taj_rules
+                # WARN: we are sharing a refernce to this taj meta
+                uth_to_taj_rules[taj_meta.uth_pivot[0]].append(taj_meta)
+        return ph_to_taj_rules, uth_to_taj_rules
 
     @property
     def ph_to_taj_rule_metas(self) -> list[list[TajweedRuleMetadata]]:
         if self._ph_to_taj_rules:
             return self._ph_to_taj_rules
-        self._ph_to_taj_rules = self.get_ph_to_tajweed_rule_metadata()
+        self._ph_to_taj_rules, self._uth_taj_rules = (
+            self.get_ph_to_tajweed_rule_metadata()
+        )
         return self._ph_to_taj_rules
+
+    @property
+    def uth_to_taj_rule_metas(self) -> list[list[TajweedRuleMetadata]]:
+        if self._ph_to_taj_rules:
+            return self._ph_to_taj_rules
+        self._ph_to_taj_rules, self._uth_taj_rules = (
+            self.get_ph_to_tajweed_rule_metadata()
+        )
+        return self._uth_taj_rules
 
     @property
     def ph_to_uth(self) -> list[int]:
