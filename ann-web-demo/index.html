@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>منصة تحرير التلاوات</title>
+  <link rel="icon" href="data:,">
+  <script>
+    // Set language/direction before CSS paints to avoid an RTL flash when the
+    // browser prefers English.
+    (() => {
+      try {
+        const stored = localStorage.getItem("ann_ui_lang");
+        const lang =
+          stored === "ar" || stored === "en"
+            ? stored
+            : ((navigator.language || "").toLowerCase().startsWith("ar")
+                ? "ar"
+                : "en");
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+        document.documentElement.classList.toggle("lang-en", lang === "en");
+      } catch {
+        /* keep the Arabic defaults */
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="app.css">
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">ت</div>
+      <div class="brand-text">
+        <h1 data-i18n="app.title">منصة تحرير التلاوات</h1>
+        <p data-i18n="app.subtitle">مساحة تجريبية لتحرير أخطاء التلاوة — quran-transcript</p>
+      </div>
+    </div>
+
+    <div class="legend" role="list">
+      <span class="legend-item" role="listitem">
+        <span class="swatch insert"></span><span data-i18n="cat.insert">إضافة</span>
+      </span>
+      <span class="legend-item" role="listitem">
+        <span class="swatch delete"></span><span data-i18n="cat.delete">حذف</span>
+      </span>
+      <span class="legend-item" role="listitem">
+        <span class="swatch replace"></span><span data-i18n="cat.replace">استبدال</span>
+      </span>
+      <span class="legend-item" role="listitem">
+        <span class="swatch tashkeel"></span><span data-i18n="cat.tashkeel">تشكيل</span>
+      </span>
+      <span class="legend-item" role="listitem">
+        <span class="swatch tajweed"></span><span data-i18n="cat.tajweed">تجويد</span>
+      </span>
+      <span class="legend-item" role="listitem">
+        <span class="swatch sifat"></span><span data-i18n="cat.sifat">صفات</span>
+      </span>
+    </div>
+
+    <div class="header-actions">
+      <span id="runtimeBadge" class="runtime-badge" hidden></span>
+      <button id="langToggle" class="lang-toggle" type="button">English</button>
+    </div>
+  </header>
+
+  <section id="loadingPanel" class="loading-panel" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="loading-spinner" aria-hidden="true"></div>
+      <h2 data-i18n="loading.title">جارٍ تجهيز مساحة العمل…</h2>
+      <p id="loadingMessage" class="loading-message"></p>
+      <progress id="loadingProgress" max="100" value="0" hidden></progress>
+    </div>
+  </section>
+
+  <main id="workspace" class="workspace" hidden>
+    <div id="loadError" class="banner error" role="alert" hidden></div>
+
+    <section class="card control-card">
+      <div class="section-head">
+        <h2 data-i18n="controls.title">الآية والمقطع</h2>
+        <span id="rangeSummary" class="muted"></span>
+      </div>
+
+      <div class="selectors">
+        <label class="field">
+          <span data-i18n="controls.sura">السورة</span>
+          <select id="suraSelect"></select>
+        </label>
+        <label class="field">
+          <span data-i18n="controls.aya">الآية</span>
+          <select id="ayaSelect"></select>
+        </label>
+        <label class="field grow">
+          <span data-i18n="controls.fromWord">من الكلمة</span>
+          <select id="fromWordSelect"></select>
+        </label>
+        <label class="field grow">
+          <span data-i18n="controls.toWord">إلى الكلمة</span>
+          <select id="toWordSelect"></select>
+        </label>
+        <button id="resetSpanBtn" class="btn secondary" type="button" data-i18n="controls.resetSpan">
+          كامل الآية
+        </button>
+      </div>
+
+      <p class="hint" data-i18n="controls.hint">
+        انقر على أي حرف في النص العثماني لإضافة ملاحظة، أو انقر على مجموعة صوتية لمراجعة صفاتها.
+      </p>
+
+      <details id="moshafPanel" class="moshaf-panel">
+        <summary data-i18n="moshaf.summary">إعدادات المصحف والقراءة</summary>
+        <p class="section-note" data-i18n="moshaf.note">
+          تُستخدم هذه الإعدادات عند توليد النص الصوتي المرجعي وقواعد التجويد.
+        </p>
+        <div id="moshafForm" class="moshaf-form"></div>
+        <div class="row">
+          <button id="resetMoshafBtn" class="btn secondary" type="button" data-i18n="moshaf.reset">
+            استعادة الافتراضي
+          </button>
+        </div>
+      </details>
+    </section>
+
+    <section class="card audio-card">
+      <div class="section-head">
+        <h2 data-i18n="audio.title">التسجيل الصوتي</h2>
+        <span id="audioStatus" class="muted"></span>
+      </div>
+      <div class="audio-controls">
+        <label class="btn secondary file-button">
+          <span data-i18n="audio.loadFile">اختر ملفًا صوتيًا</span>
+          <input id="audioFileInput" type="file" accept="audio/*" hidden>
+        </label>
+        <div class="url-loader">
+          <input id="audioUrlInput" type="text" data-i18n-placeholder="audio.urlPlaceholder"
+                 placeholder="أو ألصق رابط ملف صوتي…">
+          <button id="audioUrlBtn" class="btn secondary" type="button" data-i18n="audio.loadUrl">
+            تحميل الرابط
+          </button>
+        </div>
+        <label class="inline-field">
+          <span data-i18n="audio.speed">سرعة التشغيل</span>
+          <select id="audioSpeed">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+          </select>
+        </label>
+      </div>
+      <audio id="audioPlayer" controls preload="metadata"></audio>
+    </section>
+
+    <div id="highlightWarn" class="banner warn" role="note" hidden
+         data-i18n="highlight.warn"></div>
+
+    <div class="workspace-grid">
+      <div class="main-column">
+        <section class="card text-card">
+          <div class="section-head">
+            <h2 data-i18n="text.uthmaniTitle">النص العثماني</h2>
+            <span id="spanMeta" class="muted"></span>
+          </div>
+          <div id="uthmaniContainer" class="uthmani-text" dir="rtl"></div>
+
+          <div class="divider"></div>
+
+          <div class="section-head sub">
+            <div>
+              <h3 data-i18n="text.phoneticTitle">المقاطع الصوتية والصفات</h3>
+              <span class="muted small" data-i18n="text.phoneticHint">كل مجموعة صوتية قابلة للنقر</span>
+            </div>
+            <span id="phoneticMeta" class="muted"></span>
+          </div>
+          <div id="phoneticStrip" class="phonetic-strip" dir="rtl"></div>
+        </section>
+      </div>
+
+      <aside class="side-column">
+        <section class="card annotations-card">
+          <div class="section-head">
+            <h2 id="annotationsTitle">الملاحظات (0)</h2>
+            <div class="ann-actions">
+              <button id="exportBtn" class="btn-link" type="button" data-i18n="ann.export">تصدير JSON</button>
+              <button id="clearBtn" class="btn-link danger" type="button" data-i18n="ann.clearAll">مسح الكل</button>
+            </div>
+          </div>
+          <div id="annotationsList" class="annotations-list"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="foot" data-i18n="footer.note">
+      نسخة تجريبية — تعمل بالكامل داخل المتصفح، والإعدادات تُحفظ محليًا.
+    </footer>
+  </main>
+
+  <div id="letterMenu" class="letter-menu" role="menu" hidden>
+    <div class="letter-menu-head">
+      <span id="letterMenuLetter" class="letter-menu-letter"></span>
+      <button id="letterMenuClose" class="icon-btn small" type="button" aria-label="إغلاق">×</button>
+    </div>
+    <button class="menu-item cat-insert" type="button" role="menuitem" data-menu-action="insert">
+      <span class="menu-dot"></span>
+      <span class="menu-text">
+        <strong data-i18n="menu.insert">إضافة صوت</strong>
+        <small data-i18n="menu.insertDesc">سُمع صوت زائد</small>
+      </span>
+    </button>
+    <button class="menu-item cat-delete" type="button" role="menuitem" data-menu-action="delete">
+      <span class="menu-dot"></span>
+      <span class="menu-text">
+        <strong data-i18n="menu.delete">حذف حرف</strong>
+        <small data-i18n="menu.deleteDesc">حُذف هذا الحرف</small>
+      </span>
+    </button>
+    <button class="menu-item cat-replace" type="button" role="menuitem" data-menu-action="replace">
+      <span class="menu-dot"></span>
+      <span class="menu-text">
+        <strong data-i18n="menu.replace">استبدال الصوت</strong>
+        <small data-i18n="menu.replaceDesc">تُلفظ بصوت مختلف</small>
+      </span>
+    </button>
+    <button class="menu-item cat-tashkeel" type="button" role="menuitem" data-menu-action="tashkeel">
+      <span class="menu-dot"></span>
+      <span class="menu-text">
+        <strong data-i18n="menu.tashkeel">خطأ في الحركة</strong>
+        <small data-i18n="menu.tashkeelDesc">تغيّرت حركة الحرف</small>
+      </span>
+    </button>
+    <button class="menu-item cat-tajweed" type="button" role="menuitem" data-menu-action="tajweed">
+      <span class="menu-dot"></span>
+      <span class="menu-text">
+        <strong data-i18n="menu.tajweed">قاعدة تجويد</strong>
+        <small data-i18n="menu.tajweedDesc">خطأ في حكم تجويدي</small>
+      </span>
+    </button>
+    <button class="menu-item cat-sifat" type="button" role="menuitem" data-menu-action="sifat">
+      <span class="menu-dot"></span>
+      <span class="menu-text">
+        <strong data-i18n="menu.sifat">صفات الحرف</strong>
+        <small data-i18n="menu.sifatDesc">تغيير في صفات الحرف</small>
+      </span>
+    </button>
+  </div>
+
+  <dialog id="editorDialog" class="editor-dialog">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <h3 id="dialogTitle"></h3>
+        <button id="dialogCloseBtn" class="icon-btn" type="button" aria-label="إغلاق">×</button>
+      </div>
+      <p id="dialogDesc" class="section-note"></p>
+      <div id="dialogBody" class="dialog-body"></div>
+      <div id="dialogError" class="dialog-error" hidden></div>
+      <div class="dialog-actions">
+        <button id="dialogCancelBtn" class="btn secondary" type="button" data-i18n="dialog.cancel">
+          إلغاء
+        </button>
+        <button id="dialogAddBtn" class="btn primary" type="button" data-i18n="dialog.add">
+          إضافة الملاحظة
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="liveRegion" class="sr-only" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

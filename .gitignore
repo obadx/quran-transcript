@@ -15,3 +15,6 @@ APP_AYA_IDS.json
 
 # Generated recitation-error HTML reports
 app/reports/
+
+# Generated demo wheel
+ann-web-demo/data/quran_transcript-*.whl
