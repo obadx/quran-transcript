@@ -4008,7 +4008,6 @@ def test_golden_ph_out_matches_current_code(
         if expected["ph"] != actual.phonemes:
             err_txt += (
                 "PHONEMES ERR\n"
-                f"ph mismatch at index {idx}:\n"
                 f"expected:\n{expected['ph']}\n"
                 f"actual:\n{actual.phonemes}\n"
             )
@@ -4021,22 +4020,31 @@ def test_golden_ph_out_matches_current_code(
                 f"{len(expected_sifat)} != {len(actual.sifat)}\n"
             )
             raise_err = True
+        else:
+            mismatches = {}
+            for sifa_idx, (exp, act) in enumerate(
+                zip(expected_sifat, actual.sifat, strict=True)
+            ):
+                act_dump = act.model_dump()
+                if exp != act_dump:
+                    mismatches[sifa_idx] = "; ".join(
+                        f"{key}: expected={exp[key]!r}, actual={act_dump[key]!r}"
+                        for key in exp
+                        if exp[key] != act_dump[key]
+                    )
+                    raise_err = True
 
-        for sifa_idx, (exp, act) in enumerate(
-            zip(expected_sifat, actual.sifat, strict=True)
-        ):
-            act_dump = act.model_dump()
-            if exp != act_dump:
-                diff = {
-                    key: (exp[key], act_dump[key])
-                    for key in exp
-                    if exp[key] != act_dump[key]
-                }
-                err_txt += f"sifa mismatch at entry {idx}, sifa {sifa_idx}: {diff}\n"
-                raise_err = True
+            if mismatches:
+                bad = ", ".join(str(i) for i in mismatches)
+                err_txt += f"sifa mismatch at entry {idx} (sifa {bad}):\nphonemes:\n"
+                for group_idx, sifa in enumerate(actual.sifat):
+                    line = f"  {group_idx}: {sifa.phonemes}"
+                    if group_idx in mismatches:
+                        line += f"  <-- sifa {group_idx}: {mismatches[group_idx]}"
+                    err_txt += line + "\n"
 
         if err_txt:
-            print(f"uth:\n{q_seg}\n")
+            print(f"uth:\n{q_seg}\nMismatch at index {idx}:\n")
             print(err_txt)
             print("-" * 40)
     if raise_err:
