@@ -52,6 +52,7 @@ from quran_transcript.phonetics.sifa import (
     QuranSifatProcessor,
     SifaOutput,
 )
+from quran_transcript.phonetics.tajweed_rulses import TajweedRuleType
 from tests.conftest import QuranSegment
 
 
@@ -3274,6 +3275,57 @@ def test_qlqla(in_text: str, target_text: str, moshaf: MoshafAttributes):
     print(f"Target Text:\n'{target_text}'")
     print(f"Out Text:\n'{out_text}'")
     assert out_text == target_text
+
+
+@pytest.mark.parametrize(
+    "uth_text, letter_idx, target_ph",
+    [
+        # shadda at the end
+        ("ٱلْحَقُّ", 5, "ققڇ"),
+        # shadda at the end
+        ("وَتَبَّ", 4, "ببڇ"),
+        # skoon
+        ("رَزَقْنَـٰهُمْ", 4, "قڇ"),
+        # the end without shadda
+        ("ٱلْفَلَقِ", 7, "قڇ"),
+    ],
+)
+def test_qlqla_sign_is_mapped_to_the_letter(
+    uth_text: str, letter_idx: int, target_ph: str
+):
+    """The qalqalah sign belongs to the letter not to its shadda or skoon"""
+    moshaf = MoshafAttributes(
+        rewaya="hafs",
+        madd_monfasel_len=4,
+        madd_mottasel_len=4,
+        madd_mottasel_waqf=4,
+        madd_aared_len=4,
+    )
+    ph_out = quran_phonetizer(uth_text, moshaf)
+    start, end = ph_out.mappings[letter_idx].pos
+    assert ph_out.phonemes[start:end] == target_ph
+    # shadda, skoon or haraka
+    assert ph_out.mappings[letter_idx + 1].deleted
+
+    rules = {
+        rule.rule_type: rule.pivot
+        for ph_rules in ph_out.mappings.ph_to_taj_rule_metas
+        for rule in ph_rules
+    }
+    assert rules[TajweedRuleType.QALQALAH] == (start, end)
+    if uth_text[letter_idx + 1] == uth.shadda:
+        assert rules[TajweedRuleType.TASHDEED] == (start, end - 1)
+
+
+@pytest.mark.stress
+def test_qlqla_sign_is_mapped_to_the_letter_stress_test(
+    quran_segs_phonetized_with_constat_moshaf,
+):
+    for q_seg, ph_out in zip(*quran_segs_phonetized_with_constat_moshaf):
+        for uth_char, mapping in zip(q_seg.uth, ph_out.mappings):
+            if uth_char in {uth.shadda, uth.ras_haaa}:
+                start, end = mapping.pos
+                assert ph.qlqla not in ph_out.phonemes[start:end], q_seg
 
 
 @pytest.mark.parametrize(
