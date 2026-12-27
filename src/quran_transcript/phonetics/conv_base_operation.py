@@ -874,19 +874,19 @@ class PhonetizerMappings:
     def ph_to_taj_rule_metas(self) -> list[list[TajweedRuleMetadata]]:
         if self._ph_to_taj_rules:
             return self._ph_to_taj_rules
-        self._ph_to_taj_rules, self._uth_taj_rules = (
+        self._ph_to_taj_rules, self._uth_to_taj_rules = (
             self.get_ph_to_tajweed_rule_metadata()
         )
         return self._ph_to_taj_rules
 
     @property
     def uth_to_taj_rule_metas(self) -> list[list[TajweedRuleMetadata]]:
-        if self._ph_to_taj_rules:
-            return self._ph_to_taj_rules
-        self._ph_to_taj_rules, self._uth_taj_rules = (
+        if self._uth_to_taj_rules:
+            return self._uth_to_taj_rules
+        self._ph_to_taj_rules, self._uth_to_taj_rules = (
             self.get_ph_to_tajweed_rule_metadata()
         )
-        return self._uth_taj_rules
+        return self._uth_to_taj_rules
 
     @property
     def ph_to_uth(self) -> list[int]:
