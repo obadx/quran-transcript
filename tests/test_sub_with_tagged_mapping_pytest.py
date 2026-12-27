@@ -1543,9 +1543,7 @@ class TestSubWithTaggedMappingTajweed:
             r"M:Z<T:b>",
             r"<T:b>",
             TajweedRuleType.NORMAL_MADD,
-            insert_taj_cond=lambda rules, _: (
-                TajweedRuleType.LAZIM_MADD not in rules
-            ),
+            insert_taj_cond=lambda rules, _: TajweedRuleType.LAZIM_MADD not in rules,
         ).sub(mid_text, mappings)
 
         _check_mapping_continuty(out_mappings)
@@ -1593,9 +1591,7 @@ class TestSubWithTaggedMappingTajweed:
             r"M:<T:b><D0:c>",
             r"<T:b><D0:c>",
             TajweedRuleType.NORMAL_MADD,
-            insert_taj_cond=lambda rules, _: (
-                TajweedRuleType.LAZIM_MADD not in rules
-            ),
+            insert_taj_cond=lambda rules, _: TajweedRuleType.LAZIM_MADD not in rules,
         ).sub(mid_text, mappings)
 
         _check_mapping_continuty(out_mappings)
@@ -1640,9 +1636,7 @@ class TestSubWithTaggedMappingTajweed:
             r"M:<D0:a><T:b>",
             r"<D0:a><T:b>",
             TajweedRuleType.NORMAL_MADD,
-            insert_taj_cond=lambda rules, _: (
-                TajweedRuleType.LAZIM_MADD not in rules
-            ),
+            insert_taj_cond=lambda rules, _: TajweedRuleType.LAZIM_MADD not in rules,
         ).sub(mid_text, mappings)
 
         _check_mapping_continuty(out_mappings)
@@ -3024,9 +3018,9 @@ class TestZeroWidthTajweedBoundaries:
         in_text = "abab"
         mappings = init_mappings(in_text)
 
-        mid_text, mappings = QuranREWithMapping(
-            r"M:<x:ab>", r"<x:ab>", None
-        ).sub(in_text, mappings)
+        mid_text, mappings = QuranREWithMapping(r"M:<x:ab>", r"<x:ab>", None).sub(
+            in_text, mappings
+        )
         assert mid_text == "abab"
 
         out_mappings = QuranREWithMapping(
@@ -3070,9 +3064,9 @@ class TestZeroWidthTajweedBoundaries:
         in_text = "abcdef"
         mappings = init_mappings(in_text)
 
-        mid_text, mappings = QuranREWithMapping(
-            r"M:<x:ab>", r"<x:ab>", None
-        ).sub(in_text, mappings)
+        mid_text, mappings = QuranREWithMapping(r"M:<x:ab>", r"<x:ab>", None).sub(
+            in_text, mappings
+        )
         assert mid_text == "abcdef"
 
         out_mappings = QuranREWithMapping(
@@ -3148,9 +3142,9 @@ class TestZeroWidthTajweedBoundaries:
         in_text = "abcdef"
         mappings = init_mappings(in_text)
 
-        mid_text, mappings = QuranREWithMapping(
-            r"M:<x:ef>", r"", None
-        ).sub(in_text, mappings)
+        mid_text, mappings = QuranREWithMapping(r"M:<x:ef>", r"", None).sub(
+            in_text, mappings
+        )
 
         _check_mapping_continuty(mappings)
         assert mid_text == "abcd"
@@ -3197,9 +3191,9 @@ class TestZeroWidthTajweedBoundaries:
         in_text = "za"
         mappings = init_mappings(in_text)
 
-        mid_text, mappings = QuranREWithMapping(
-            r"M:<x:a>", r"<x:AAAA>", None
-        ).sub(in_text, mappings)
+        mid_text, mappings = QuranREWithMapping(r"M:<x:a>", r"<x:AAAA>", None).sub(
+            in_text, mappings
+        )
 
         _check_mapping_continuty(mappings)
         assert mid_text == "zAAAA"
