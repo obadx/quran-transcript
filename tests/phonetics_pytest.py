@@ -495,6 +495,28 @@ def test_skoon_mostateel_stree_test(quran_segs_phonetized_with_constat_moshaf):
                 madd_aared_len=4,
             ),
         ),
+        (
+            "غُرْفَةًۢ",
+            "غُرْفَة",
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
+        (
+            "ءَالِهَةً",
+            "ءَالِهَة",
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
     ],
 )
 def test_remove_tanween_fath_at_end_from_taa_marboota(
@@ -3881,6 +3903,17 @@ def test_get_thrird_letter_in_verb_haraka(
         (
             "فِتْنَةٌ ٱنقَلَبَ",
             "فِتنَتُنِ ںںںقَلَبڇ",
+            MoshafAttributes(
+                rewaya="hafs",
+                madd_monfasel_len=4,
+                madd_mottasel_len=4,
+                madd_mottasel_waqf=4,
+                madd_aared_len=4,
+            ),
+        ),
+        (
+            "غُرْفَةًۢ",
+            "غُرفَه",
             MoshafAttributes(
                 rewaya="hafs",
                 madd_monfasel_len=4,
