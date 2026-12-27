@@ -393,7 +393,7 @@ class RemoveTanweenFatahAtEndFromTaaMarboota(ConversionOperation):
     regs: list[QuranREWithMapping] = field(
         default_factory=lambda: [
             QuranREWithMapping(
-                f"M:<T:({uth.taa_marboota})><D0:(?:{uth.tanween_fath_modgham}|{uth.tanween_fath_mothhar})$>",
+                f"M:<T:({uth.taa_marboota})><D0:{uth.tanween_fath}[{uth.meem_iqlab}{uth.tanween_idhaam_dterminer}]?$>",
                 r"<T:\1>",
                 TajweedRuleType.TANWEEN_FATAH_FOR_HAA_TANEETH_PAUSE,
             ),
