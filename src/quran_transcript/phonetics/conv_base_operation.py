@@ -1635,7 +1635,7 @@ class ConversionOperation:
       Example from ``Qalqla``::
 
           QuranREWithMapping(
-              f"M:<T:([{uth.qlqla_group}](?:{uth.shadda}$|{uth.ras_haaa}|$))>",
+              f"M:<T:([{uth.qlqla_group}])><D0:{uth.ras_haaa}>",
               f"<T:\\1{ph.qlqla}>",
               TajweedRuleType.QALQALAH,
           )

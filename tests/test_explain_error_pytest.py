@@ -434,7 +434,7 @@ API_GROUND_TRUTH = [
             {
                 "error_type": 'tajweed',
                 "speech_error_type": 'replace',
-                "uthmani_pos": (5, 7),
+                "uthmani_pos": (5, 6),
                 "ph_pos": (5, 8),
                 "expected_ph": 'ققڇ',
                 "preditected_ph": 'قق',
@@ -472,7 +472,7 @@ API_GROUND_TRUTH = [
             {
                 "error_type": 'tajweed',
                 "speech_error_type": 'replace',
-                "uthmani_pos": (5, 7),
+                "uthmani_pos": (5, 6),
                 "ph_pos": (5, 8),
                 "expected_ph": 'ققڇ',
                 "preditected_ph": 'قق',
@@ -510,7 +510,7 @@ API_GROUND_TRUTH = [
             {
                 "error_type": 'tajweed',
                 "speech_error_type": 'replace',
-                "uthmani_pos": (5, 7),
+                "uthmani_pos": (5, 6),
                 "ph_pos": (5, 8),
                 "expected_ph": 'ققڇ',
                 "preditected_ph": 'قق',
