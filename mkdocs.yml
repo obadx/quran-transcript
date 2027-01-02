@@ -1,0 +1,34 @@
+site_name: الرسم الصوتي للقرآن — Quran Transcript
+site_description: الرسم الصوتي للقرآن الكريم بأحكام تجويده، والتحويل بين الرسم العثماني والإملائي، وخوارزمية التسميع وشرح الأخطاء
+repo_url: https://github.com/obadx/quran-transcript
+repo_name: obadx/quran-transcript
+edit_uri: edit/main/
+docs_dir: docs
+
+theme:
+  name: material
+  language: ar
+  direction: rtl
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+
+plugins:
+  - search
+
+markdown_extensions:
+  - attr_list
+  - md_in_html
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.snippets:
+      check_paths: true
+  - toc:
+      permalink: true
+
+nav:
+  - نظرة عامة: index.md
